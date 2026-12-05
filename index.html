@@ -158,6 +158,10 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 .ab-r b.ok { color: #1a8a46; }
 :root[data-theme="dark"] .ab-r b.ok, :root[data-theme="dark"] #abView .ab-z b.ok { color: #5fd08a; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ab-r b.ok { color: #5fd08a; } }
+#abView .ab-r:not(.ab-hd) { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#abView .ab-r { padding-left: 8px; padding-right: 8px; }
+#abView .ab-r.ab-w { background: var(--accent-soft); border-radius: 12px; border-top-color: transparent; }
+#abView .ab-r.ab-w + .ab-r { border-top-color: transparent; }
 .ab-r .ab-min { font-size: 15px; font-weight: 600; color: var(--muted); }
 .ab-r .ab-min.soon { color: #e0222d; font-weight: 700; }
 .ab-sub { font-size: 13px; font-weight: 500; color: var(--muted); }
@@ -1199,7 +1203,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.23 &middot; vom 03.12.2026, 21:24 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.24 &middot; vom 05.12.2026, 20:30 Uhr</p>
   </div>
 
   <div class="panel" id="p-einkauf" hidden>
@@ -1681,7 +1685,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
       if (Math.max(plan, ist) < now - 60000) return;
       if (mins && ist > now + mins * 60000) return;
       if (lead && ist < now + lead * 60000) return;
-      var o = {plan: plan, ist: ist, l: String(pick(x, ["Linienname"]) || "?"), r: String(pick(x, ["Richtungstext"]) || ""), p: String(pick(x, ["Produkt"]) || ""), dir: String(pick(x, ["Richtung"]) || "")};
+      var o = {plan: plan, ist: ist, k: String(pick(x, ["Linienname"]) || "?") + "|" + plan + "|" + String(pick(x, ["Richtungstext"]) || ""), l: String(pick(x, ["Linienname"]) || "?"), r: String(pick(x, ["Richtungstext"]) || ""), p: String(pick(x, ["Produkt"]) || ""), dir: String(pick(x, ["Richtung"]) || "")};
       if (!filter || filter(o)) out.push(o);
     });
     out.sort(function (a, b) { return a.ist - b.ist; });
@@ -1699,6 +1703,17 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     if (add) { try { localStorage.setItem(key, JSON.stringify(known)); } catch (e) {} }
     return function (l) { if (FIX[l]) return LC[FIX[l]]; var i = known.indexOf(l); return LC.bus[(i < 0 ? 0 : i) % LC.bus.length]; };
   }
+  /* v10.24 Fahrten markieren: Tippen auf eine Zeile merkt sie (geräteübergreifend über db), Markierung verschwindet nach der Abfahrt */
+  var WS = {}, wDb = null, wTm = null;
+  try { var wv = JSON.parse(localStorage.getItem("fd:watch") || "[]"); (wv || []).forEach(function (q) { if (q && q.k) WS[q.k] = q.t || 0; }); } catch (e) {}
+  function wList() { return Object.keys(WS).map(function (k) { return {k: k, t: WS[k]}; }); }
+  function wPrune() { var ch = false, lim = Date.now() - 10 * 60000; Object.keys(WS).forEach(function (k) { if (WS[k] < lim) { delete WS[k]; ch = true; } }); return ch; }
+  function wSave() {
+    try { localStorage.setItem("fd:watch", JSON.stringify(wList())); } catch (e) {}
+    clearTimeout(wTm); wTm = setTimeout(function () { wTm = null; if (wDb) wDb.doc("settings/watch").set({items: wList()}).catch(function () {}); }, 400);
+  }
+  wPrune();
+  window.__watchOn = function () { wPrune(); return Object.keys(WS).length > 0; };
   function listHtml(j, col, ck) {
     var rows = rowsOf(j, col.filter, col.mins, col.limit, col.lead), colorOf = busColors(ck, rows);
     if (!rows.length) return '<p class="muted ab-none">' + (col.none || "Keine Abfahrten gefunden.") + "</p>";
@@ -1707,7 +1722,8 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
       /* Verspätung von +1 Minute wird ignoriert (Unruhe); ab +2 rot mit (+n), sonst Ist-Zeit grün */
       var delay = Math.round((r.ist - r.plan) / 60000), dl = delay > 1 ? delay : 0, cls = r.p === "Bus" ? " bus" : r.p === "SBahn" ? " sb" : /tram|stra/i.test(r.p) ? " tram" : "";
       var min = Math.round((r.ist - Date.now()) / 60000), ic = dl > 0 ? " late" : " ok", dtx = dl > 0 ? '<span class="ab-dl"> (+' + dl + ')</span>' : "";
-      return '<div class="ab-r"><span class="ab-l' + cls + '"' + ' style="background:' + (r.p === "Bus" ? colorOf(r.l) : r.p === "SBahn" ? (/^s[1-6]$/i.test(r.l) ? LC[String(r.l).toLowerCase()] : LC.sbahn) : /tram|stra/i.test(r.p) ? LC.tram : "") + '"' + '>' + esc(r.l) + '</span><span class="ab-dir">' + esc(r.r) + '</span>' +
+      var wk = ck !== "ov" && WS[r.k] ? " ab-w" : "";
+      return '<div class="ab-r' + wk + '" data-k="' + esc(r.k) + '"><span class="ab-l' + cls + '"' + ' style="background:' + (r.p === "Bus" ? colorOf(r.l) : r.p === "SBahn" ? (/^s[1-6]$/i.test(r.l) ? LC[String(r.l).toLowerCase()] : LC.sbahn) : /tram|stra/i.test(r.p) ? LC.tram : "") + '"' + '>' + esc(r.l) + '</span><span class="ab-dir">' + esc(r.r) + '</span>' +
         '<span class="ab-c"><b class="num">' + hm(r.plan) + '</b>' + dtx + '</span>' +
         '<span class="ab-c"><b class="num' + ic + '">' + hm(r.ist) + '</b></span>' +
         '<span class="ab-c ab-rt ab-min' + (min <= 10 ? " soon" : "") + '">' + (min <= 0 ? "jetzt" : "in " + (min >= 60 ? Math.floor(min / 60) + " Std " + (min % 60) + " Min." : min + " Min.")) + '</span>' +
@@ -1730,6 +1746,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
   function draw() {
     var b = B[cur], j = data[b.id];
     if (!j) return;
+    if (wPrune()) wSave();
     var ph = PQ.matches;
     cols.className = "ab-cols" + (ph || b.cols.length === 1 ? " one" : "") + (ph ? " ph" : "");
     if (Date.now() - (cols.__sc || 0) < 4000 && cols.__key === cur + "|" + cols.className) { showStamp(); return; }
@@ -1773,6 +1790,13 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
       var cv = ch.getAttribute("data-c");
       PS[cur] = (PS[cur] === cv && cv !== "all") ? "all" : cv;
       cols.__sc = 0; cols.__html = null; draw(); return;
+    }
+    var rw = e.target.closest ? e.target.closest(".ab-r:not(.ab-hd)") : null;
+    if (rw && rw.getAttribute("data-k") && !e.target.closest(".ab-mode")) {
+      var wk = rw.getAttribute("data-k");
+      if (WS[wk]) delete WS[wk]; else WS[wk] = Number(wk.split("|")[1]) || Date.now();
+      wPrune(); wSave(); rw.classList.toggle("ab-w", !!WS[wk]);
+      cols.__html = null; return;
     }
     var bt = e.target.closest ? e.target.closest(".ab-mode") : null;
     if (!bt) return;
@@ -2045,6 +2069,17 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     });
   });
 
+  if (window.claude && window.claude.use) window.claude.use("db").then(function (d) {
+    wDb = d; if (!d) return;
+    d.doc("settings/watch").onSnapshot(function (sn) {
+      if (wTm || !sn || !sn.exists) return;
+      var it = (sn.data() || {}).items; if (!Array.isArray(it)) return;
+      var nw = {}; it.forEach(function (q) { if (q && q.k) nw[q.k] = q.t || 0; });
+      if (JSON.stringify(nw) === JSON.stringify(WS)) return;
+      WS = nw; wPrune(); try { localStorage.setItem("fd:watch", JSON.stringify(wList())); } catch (e) {}
+      cols.__html = null; if (data[B[cur].id]) draw();
+    });
+  });
   window.addEventListener("fd-config", function () { at = {}; });
   window.addEventListener("hashchange", function () { if (location.hash === "#abfahrten") { PS.dz = "hbf"; PS.ko = "hbf"; cols.__html = null; select("dz"); } });
 })();
@@ -3672,7 +3707,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     clearTimeout(idleT);
     var ms = window.__idleMs ? window.__idleMs() : 300000;
     if (curTab() === "uebersicht" || !ms) return;
-    idleT = setTimeout(function () { if (!busy && curTab() !== "uebersicht") location.hash = "uebersicht"; else bump(); }, ms);
+    idleT = setTimeout(function () { if (!busy && curTab() !== "uebersicht" && !(window.__watchOn && window.__watchOn())) location.hash = "uebersicht"; else bump(); }, ms);
   }
   ["pointerdown", "keydown", "touchstart", "scroll"].forEach(function (ev) { window.addEventListener(ev, bump, {passive: true}); });
   window.addEventListener("hashchange", function () { showTab(); bump(); });
