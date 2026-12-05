@@ -159,8 +159,8 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 :root[data-theme="dark"] .ab-r b.ok, :root[data-theme="dark"] #abView .ab-z b.ok { color: #5fd08a; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ab-r b.ok { color: #5fd08a; } }
 #abView .ab-r:not(.ab-hd) { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-#abView .ab-r { padding-left: 8px; padding-right: 8px; }
-#abView .ab-r.ab-w { background: var(--accent-soft); border-radius: 12px; border-top-color: transparent; }
+#abView .ab-r { padding-left: 12px !important; padding-right: 12px !important; }
+#abView .ab-r.ab-w { background: var(--accent-soft); border-radius: 12px; border-top-color: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
 #abView .ab-r.ab-w + .ab-r { border-top-color: transparent; }
 .ab-r .ab-min { font-size: 15px; font-weight: 600; color: var(--muted); }
 .ab-r .ab-min.soon { color: #e0222d; font-weight: 700; }
@@ -1203,7 +1203,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.24 &middot; vom 05.12.2026, 20:30 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.25 &middot; vom 05.12.2026, 20:45 Uhr</p>
   </div>
 
   <div class="panel" id="p-einkauf" hidden>
