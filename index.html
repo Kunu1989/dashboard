@@ -98,8 +98,10 @@ html.ss .rail, html.ss header.top, html.ss #sbCard, html.ss #speakBtn, html.ss #
 html.ss .shell { grid-template-columns: minmax(0, 1fr); }
 html.ss body { cursor: none; overflow: hidden; }
 html.ss #p-uebersicht .card { display: none !important; }
-html.ss #p-uebersicht .card.ss-cur { display: block !important; position: fixed; left: 50%; top: 50%; width: var(--ssw, 900px); margin: 0; z-index: 50; transform-origin: center; transform: translate(calc(-50% + var(--ssx, 0px)), calc(-50% + var(--ssy, 0px))) scale(var(--sss, 1)); animation: ssIn .7s ease; }
+html.ss #p-uebersicht .card.ss-cur, html.ss #p-uebersicht .card.ss-out { display: block !important; position: fixed; left: 50%; top: 50%; width: var(--ssw, 900px); margin: 0; z-index: 50; transform-origin: center; transform: translate(calc(-50% + var(--ssx, 0px)), calc(-50% + var(--ssy, 0px))) scale(var(--sss, 1)); animation: ssIn 2s ease-in-out; }
+html.ss #p-uebersicht .card.ss-out { animation: ssOut 2s ease-in-out forwards; z-index: 49; }
 @keyframes ssIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ssOut { from { opacity: 1; } to { opacity: 0; } }
 html.ss #ssKita li { font-size: 19px; }
 html.ss #ssKita .wo-pm { font-size: 17px; }
 .ss-th { margin: 0 0 10px; font-weight: 600; color: var(--muted); }
@@ -1216,7 +1218,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.28 &middot; vom 06.12.2026, 04:50 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.29 &middot; vom 06.12.2026, 05:10 Uhr</p>
   </div>
 
   <div class="panel" id="p-einkauf" hidden>
@@ -3765,18 +3767,20 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
   }
   function ssStep() {
     var l = ssCards(); if (!l.length) return;
-    if (ssCur) ssCur.classList.remove("ss-cur");
-    ssCur = l[ssI++ % l.length]; ssCur.classList.add("ss-cur");
+    var old = ssCur;
+    ssCur = l[ssI++ % l.length];
+    if (old && old !== ssCur) { old.classList.remove("ss-cur"); old.classList.add("ss-out"); setTimeout(function () { old.classList.remove("ss-out"); }, 2200); }
+    ssCur.classList.remove("ss-out"); ssCur.classList.add("ss-cur");
     var r = document.documentElement.style;
     r.setProperty("--ssx", (Math.round(Math.random() * 16) - 8) + "px"); r.setProperty("--ssy", (Math.round(Math.random() * 16) - 8) + "px");
     ssFit(); setTimeout(ssFit, 300);
   }
   function ssShow() {
     document.documentElement.classList.add("ss"); ssOn = true; ssI = 0; ssCur = null; ssStep();
-    clearInterval(ssMv); ssMv = setInterval(ssStep, window.__ssRot ? window.__ssRot() : 10000);
+    clearInterval(ssMv); ssMv = setInterval(ssStep, window.__ssRot ? window.__ssRot() : 30000);
   }
   window.addEventListener("resize", function () { if (ssOn) ssFit(); });
-  function ssHide() { ssOn = false; clearInterval(ssMv); if (ssCur) ssCur.classList.remove("ss-cur"); ssCur = null; document.documentElement.classList.remove("ss"); $("ssKita").hidden = true; }
+  function ssHide() { ssOn = false; clearInterval(ssMv); [].forEach.call(document.querySelectorAll(".ss-cur,.ss-out"), function (x) { x.classList.remove("ss-cur", "ss-out"); }); ssCur = null; document.documentElement.classList.remove("ss"); $("ssKita").hidden = true; }
   function ssReset() {
     clearTimeout(ssT);
     if (ssOn && curTab() !== "uebersicht") ssHide();
