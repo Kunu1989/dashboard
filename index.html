@@ -873,9 +873,9 @@ body.showing { overflow: hidden; }
 .empty { color: var(--muted); font-size: 12px; }
 
 /* Kalender-Großansicht */
-.bigcal { display: grid; grid-template-columns: 19px repeat(7, minmax(0, 1fr)); gap: 8px; }
-.kwc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 9px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
-.kwc b { font-family: var(--font-display); font-size: 14px; color: var(--ink); letter-spacing: 0; }
+.bigcal { display: grid; grid-template-columns: 14px repeat(7, minmax(0, 1fr)); gap: 8px; }
+.kwc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 7px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.kwc b { font-family: var(--font-display); font-size: 11px; color: var(--ink); letter-spacing: 0; }
 .kwc.cur b { color: var(--accent); }
 .kwi { display: none; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; color: var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 1px 6px; }
 @media (max-width: 1000px) { .bigcal { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } .kwc { display: none; } .kwi { display: inline-block; } }
@@ -1203,7 +1203,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.25 &middot; vom 05.12.2026, 20:45 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.26 &middot; vom 06.12.2026, 03:24 Uhr</p>
   </div>
 
   <div class="panel" id="p-einkauf" hidden>
@@ -2757,8 +2757,11 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
   function byName(name) { var k = norm(name); return Object.keys(PR).filter(function (x) { return norm(PR[x].n) === k; }); }
   function hasOffer(name) { return byName(name).some(function (k) { var it = PR[k]; return MK.some(function (mk) { return !!offerOf(it, mk[0]); }); }); }
   function offList(it, m) { var o = it.o[m]; return Array.isArray(o) ? o : o ? [o] : []; }
-  function offerOf(it, m) { var t = isoToday(), r = null; offList(it, m).forEach(function (o) { if (!r && (!o.a || o.a <= t) && (!o.b || o.b >= t)) r = o; }); return r; }
-  function nextOf(it, m) { var t = isoToday(), r = null; offList(it, m).forEach(function (o) { if (!r && o.a && o.a > t) r = o; }); return r; }
+  /* ab Sonntag zählen schon die Angebote der nächsten Woche (gültig ab Montag); sonst gilt heute */
+  function offNext() { var d = new Date(); if (d.getDay() !== 0) return null; d.setDate(d.getDate() + 1); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+  function offerAt(it, m, t) { var r = null; offList(it, m).forEach(function (o) { if (!r && (!o.a || o.a <= t) && (!o.b || o.b >= t)) r = o; }); return r; }
+  function offerOf(it, m) { var n = offNext(); return (n && offerAt(it, m, n)) || offerAt(it, m, isoToday()); }
+  function nextOf(it, m) { var t = offNext() || isoToday(), r = null; offList(it, m).forEach(function (o) { if (!r && o.a && o.a > t) r = o; }); return r; }
   function rngD(a, b) {
     if (a && b) { if (a.slice(0, 7) === b.slice(0, 7)) return a.slice(8, 10) + ".–" + fmtD(b); return fmtD(a) + "–" + fmtD(b); }
     return a ? "ab " + fmtD(a) : b ? "bis " + fmtD(b) : "";
