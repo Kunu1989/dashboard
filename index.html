@@ -94,12 +94,12 @@ body {
 .panel { display: flex; flex-direction: column; gap: 16px; }
 .panel[hidden] { display: none; }
 /* Bildschirmschoner (Übersicht nach 3 Min. ohne Bedienung) */
-html.ss .rail, html.ss header.top, html.ss #sbCard, html.ss #speakBtn, html.ss .stamp, html.ss #legend { display: none !important; }
-html.ss .shell { grid-template-columns: minmax(0, 1fr); transform: translate(var(--ssx, 0px), var(--ssy, 0px)); }
-html.ss body { cursor: none; }
-@media (min-width: 901px) { html.ss body { overflow: hidden; } }
-html.ss #p-uebersicht .row2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-html.ss #ssKita .mday { background: var(--surface-2); }
+html.ss .rail, html.ss header.top, html.ss #sbCard, html.ss #speakBtn, html.ss #fsBtn, html.ss .stamp, html.ss #legend { display: none !important; }
+html.ss .shell { grid-template-columns: minmax(0, 1fr); }
+html.ss body { cursor: none; overflow: hidden; }
+html.ss #p-uebersicht .card { display: none !important; }
+html.ss #p-uebersicht .card.ss-cur { display: block !important; position: fixed; left: 50%; top: 50%; width: var(--ssw, 900px); margin: 0; z-index: 50; transform-origin: center; transform: translate(calc(-50% + var(--ssx, 0px)), calc(-50% + var(--ssy, 0px))) scale(var(--sss, 1)); animation: ssIn .7s ease; }
+@keyframes ssIn { from { opacity: 0; } to { opacity: 1; } }
 html.ss #ssKita li { font-size: 19px; }
 html.ss #ssKita .wo-pm { font-size: 17px; }
 .ss-th { margin: 0 0 10px; font-weight: 600; color: var(--muted); }
@@ -1216,7 +1216,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.27 &middot; vom 06.12.2026, 04:10 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.28 &middot; vom 06.12.2026, 04:50 Uhr</p>
   </div>
 
   <div class="panel" id="p-einkauf" hidden>
@@ -3745,14 +3745,38 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
       '<div class="mday' + (isT ? " today" : "") + '"><ul>' + d.am.map(function (x) { var hl = x.charAt(0) === "*"; return '<li' + (hl ? ' class="veg"' : '') + '>' + esc(hl ? x.slice(1) : x) + '</li>'; }).join("") + '</ul>' +
       (d.pm.length ? '<div class="wo-pm"><span class="vt">Nachmittag</span>' + d.pm.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join("") + '</div>' : '') + '</div>';
   }
-  function ssShow() {
-    var h = ssKitaHtml(), c = $("ssKita");
-    c.hidden = !h; if (h) $("ssKitaB").innerHTML = h;
-    document.documentElement.classList.add("ss"); ssOn = true; ssDrift();
-    clearInterval(ssMv); ssMv = setInterval(function () { ssDrift(); var k = ssKitaHtml(); $("ssKita").hidden = !k; if (k) $("ssKitaB").innerHTML = k; }, 60000);
+  var ssI = 0, ssCur = null;
+  function ssCards() {
+    var l = [$("twoDays").closest(".card"), $("weather").closest(".card"), document.querySelector("#p-uebersicht .card.quote")];
+    var k = ssKitaHtml(); $("ssKita").hidden = !k; if (k) { $("ssKitaB").innerHTML = k; l.push($("ssKita")); }
+    return l.filter(Boolean);
   }
-  function ssDrift() { var r = document.documentElement.style; r.setProperty("--ssx", (Math.round(Math.random() * 12) - 6) + "px"); r.setProperty("--ssy", (Math.round(Math.random() * 12) - 6) + "px"); }
-  function ssHide() { ssOn = false; clearInterval(ssMv); document.documentElement.classList.remove("ss"); $("ssKita").hidden = true; }
+  /* jede Kachel einzeln, formatfüllend (skaliert), alle 10 Sekunden die nächste */
+  function ssFit() {
+    var c = ssCur; if (!c) return;
+    var vw = window.innerWidth, vh = window.innerHeight, best = null, w;
+    for (w = 280; w <= 900; w += 40) {
+      if (w > vw - 40 && w > 280) break;
+      c.style.setProperty("--ssw", w + "px"); c.style.setProperty("--sss", 1);
+      var h = c.offsetHeight || 1, sc = Math.min((vw - 40) / w, (vh - 40) / h, 3);
+      if (!best || sc > best.sc + 0.01) best = {w: w, sc: sc};
+    }
+    c.style.setProperty("--ssw", best.w + "px"); c.style.setProperty("--sss", String(Math.max(0.3, best.sc)));
+  }
+  function ssStep() {
+    var l = ssCards(); if (!l.length) return;
+    if (ssCur) ssCur.classList.remove("ss-cur");
+    ssCur = l[ssI++ % l.length]; ssCur.classList.add("ss-cur");
+    var r = document.documentElement.style;
+    r.setProperty("--ssx", (Math.round(Math.random() * 16) - 8) + "px"); r.setProperty("--ssy", (Math.round(Math.random() * 16) - 8) + "px");
+    ssFit(); setTimeout(ssFit, 300);
+  }
+  function ssShow() {
+    document.documentElement.classList.add("ss"); ssOn = true; ssI = 0; ssCur = null; ssStep();
+    clearInterval(ssMv); ssMv = setInterval(ssStep, window.__ssRot ? window.__ssRot() : 10000);
+  }
+  window.addEventListener("resize", function () { if (ssOn) ssFit(); });
+  function ssHide() { ssOn = false; clearInterval(ssMv); if (ssCur) ssCur.classList.remove("ss-cur"); ssCur = null; document.documentElement.classList.remove("ss"); $("ssKita").hidden = true; }
   function ssReset() {
     clearTimeout(ssT);
     if (ssOn && curTab() !== "uebersicht") ssHide();
