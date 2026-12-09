@@ -261,6 +261,8 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 .lc-h { margin: 16px 0 8px; font-size: 16px; }
 .lc-n { font-size: 13px; margin: 8px 0 0; }
 
+#kitaDuo.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+#kitaDuo.duo .menu-days, #kitaDuo.duo .wo-days { grid-template-columns: minmax(0, 1fr) !important; }
 .wo-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; padding: 4px; margin: -4px; }
 html .panel#p-abfahrten:not([hidden]) { min-height: 0; justify-content: flex-start; }
 #abView .ab-cols > div { padding-bottom: 8px; }
@@ -1152,9 +1154,8 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
         <button type="button" class="fsbtn" id="kkSpeise" aria-pressed="false">Speiseplan</button>
       </div>
       <div id="kitaStatus" class="kita-status" role="status"></div>
-      <div id="kitaMenu" hidden></div>
       <div id="kitaMonat" hidden></div>
-      <div id="kitaWoche" hidden></div>
+      <div id="kitaDuo"><div id="kitaWoche" hidden></div><div id="kitaMenu" hidden></div></div>
       <div id="kitaPages" class="kitaPages"></div>
     </section>
   </div>
@@ -1218,7 +1219,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.29 &middot; vom 06.12.2026, 05:10 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.30 &middot; vom 09.12.2026, 12:00 Uhr</p>
   </div>
 
   <div class="panel" id="p-einkauf" hidden>
@@ -4062,6 +4063,7 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
       .then(function (bl) { return runConvert(kd, bl); }, function () { setMsg("Das Foto konnte nicht geladen werden.", "err"); });
   }
 
+  try { window.matchMedia("(min-width: 901px)").addEventListener("change", function () { if (kita.kind === "plan") kitaView(); }); } catch (e) {}
   function kitaView() {
     $("kkPlan").setAttribute("aria-pressed", String(kita.kind === "plan"));
     $("kkMonat").setAttribute("aria-pressed", String(kita.kind === "monat"));
@@ -4074,8 +4076,12 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
       if (isMo) renderMonat(pdat); else renderWoche(pdat);
       $("kitaMenu").hidden = true;
     }
+    /* Tablet/Notebook: im Wochenplan links Wochenplan, rechts Speiseplan */
+    var duo = isWo && window.matchMedia("(min-width: 901px)").matches && allMenus().length > 0;
     var isMenu = kita.kind === "speise" && allMenus().length > 0;
-    $("kitaMenu").hidden = !isMenu;
+    $("kitaMenu").hidden = !(isMenu || duo);
+    $("kitaDuo").classList.toggle("duo", duo);
+    if (duo) renderMenu();
     if (isMenu) {
       renderMenu();
       $("kitaMeta").textContent = ""; $("kitaPdf").hidden = true; $("kitaUp").hidden = true; $("kitaConv").hidden = true;
