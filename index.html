@@ -104,6 +104,8 @@ html.ss #p-uebersicht .card.ss-out { animation: ssOut 2s ease-in-out forwards; z
 @keyframes ssOut { from { opacity: 1; } to { opacity: 0; } }
 html.ss #ssKita li { font-size: 19px; }
 html.ss #ssKita .wo-pm { font-size: 17px; }
+.ss-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 900px) { .ss-duo { grid-template-columns: minmax(0, 1fr); } }
 .ss-th { margin: 0 0 10px; font-weight: 600; color: var(--muted); }
 #ssKita[hidden] { display: none; }
 @media (max-width: 900px) { html.ss #p-uebersicht .row2 { grid-template-columns: minmax(0, 1fr); } }
@@ -1223,7 +1225,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.31 &middot; vom 09.12.2026, 12:30 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.32 &middot; vom 09.12.2026, 13:00 Uhr</p>
   </div>
 
   <div class="panel" id="p-einkauf" hidden>
@@ -3748,9 +3750,12 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     if (!d) return null;
     var isT = ymd(dt) === tk;
     $("ssKitaT").textContent = "Kita · " + (isT ? "heute" : esc(d.n)) + ", " + dt.getDate() + "." + (dt.getMonth() + 1) + ".";
-    return (W.theme ? '<p class="ss-th">Wochenthema: ' + esc(W.theme) + '</p>' : "") +
-      '<div class="mday' + (isT ? " today" : "") + '"><ul>' + d.am.map(function (x) { var hl = x.charAt(0) === "*"; return '<li' + (hl ? ' class="veg"' : '') + '>' + esc(hl ? x.slice(1) : x) + '</li>'; }).join("") + '</ul>' +
-      (d.pm.length ? '<div class="wo-pm"><span class="vt">Nachmittag</span>' + d.pm.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join("") + '</div>' : '') + '</div>';
+    var mk = ymd(dt), md = null;
+    try { allMenus().forEach(function (m) { m.days.forEach(function (x) { if (x.d === mk) md = x; }); }); } catch (e) {}
+    var menu = md ? '<div class="mday' + (isT ? " today" : "") + '"><h3>Speiseplan</h3><ul>' + md.i.map(function (x) { return '<li class="' + (x.v ? "veg" : "") + (x.x ? " x" : "") + '">' + (x.v ? '<span class="vt">Vegetarisch</span>' : "") + esc(noCodes(x.t)) + '</li>'; }).join("") + '</ul></div>' : "";
+    return (W.theme ? '<p class="ss-th">Wochenthema: ' + esc(W.theme) + '</p>' : "") + '<div class="' + (menu ? "ss-duo" : "") + '">' +
+      '<div class="mday' + (isT ? " today" : "") + '">' + (menu ? '<h3>Wochenplan</h3>' : "") + '<ul>' + d.am.map(function (x) { var hl = x.charAt(0) === "*"; return '<li' + (hl ? ' class="veg"' : '') + '>' + esc(hl ? x.slice(1) : x) + '</li>'; }).join("") + '</ul>' +
+      (d.pm.length ? '<div class="wo-pm"><span class="vt">Nachmittag</span>' + d.pm.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join("") + '</div>' : '') + '</div>' + menu + '</div>';
   }
   var ssI = 0, ssCur = null;
   function ssCards() {
