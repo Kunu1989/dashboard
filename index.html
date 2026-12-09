@@ -261,8 +261,12 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 .lc-h { margin: 16px 0 8px; font-size: 16px; }
 .lc-n { font-size: 13px; margin: 8px 0 0; }
 
-#kitaDuo.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-#kitaDuo.duo .menu-days, #kitaDuo.duo .wo-days { grid-template-columns: minmax(0, 1fr) !important; }
+.duo-hd, .duo-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.duo-hd { margin: 4px 0 8px; }
+.duo-hd h3 { margin: 0; font-family: var(--font-display); font-size: 17px; color: var(--muted); }
+.duo-days { display: flex; flex-direction: column; gap: 10px; }
+.duo-row > .mday { height: auto; }
+.duo-empty { background: transparent !important; box-shadow: none !important; }
 .wo-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; padding: 4px; margin: -4px; }
 html .panel#p-abfahrten:not([hidden]) { min-height: 0; justify-content: flex-start; }
 #abView .ab-cols > div { padding-bottom: 8px; }
@@ -1155,7 +1159,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
       </div>
       <div id="kitaStatus" class="kita-status" role="status"></div>
       <div id="kitaMonat" hidden></div>
-      <div id="kitaDuo"><div id="kitaWoche" hidden></div><div id="kitaMenu" hidden></div></div>
+      <div id="kitaWoche" hidden></div><div id="kitaMenu" hidden></div>
       <div id="kitaPages" class="kitaPages"></div>
     </section>
   </div>
@@ -1219,7 +1223,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.30 &middot; vom 09.12.2026, 12:00 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.31 &middot; vom 09.12.2026, 12:30 Uhr</p>
   </div>
 
   <div class="panel" id="p-einkauf" hidden>
@@ -3974,16 +3978,27 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
   function pastBox(cls, n, inner, open) { return '<details class="' + cls + '"' + (open ? " open" : "") + '><summary>Vergangene Tage (' + n + ')</summary>' + inner + '</details>'; }
   function renderWoche(W) {
     var tk = ymd(today), up = [], past = [];
+    /* Tablet/Notebook: links Wochenplan, rechts Speiseplan der gleichen Tage, je Tag gleich hohe Kacheln */
+    var MM = null;
+    if (W && window.matchMedia("(min-width: 901px)").matches) { var al = allMenus(); if (al.length) { MM = {}; al.forEach(function (m) { m.days.forEach(function (x) { MM[x.d] = x; }); }); } }
+    function menuCell(k) {
+      var d = MM[k]; if (!d) return '<div class="mday duo-empty"></div>';
+      var dt = parse(k);
+      return '<div class="mday' + (k === tk ? " today" : k < tk ? " past" : "") + '"><h3>' + esc(fWdLong(dt)) + '<small>' + dt.getDate() + '.' + (dt.getMonth() + 1) + '.</small></h3><ul>' +
+        d.i.map(function (x) { return '<li class="' + (x.v ? "veg" : "") + (x.x ? " x" : "") + '">' + (x.v ? '<span class="vt">Vegetarisch</span>' : "") + esc(noCodes(x.t)) + '</li>'; }).join("") + '</ul></div>';
+    }
     if (W) W.days.forEach(function (d, idx) {
       var dt = d.d ? parse(d.d) : addDays(parse(W.mon), typeof d.i === "number" ? d.i : idx), k = ymd(dt);
       var h = '<div class="mday' + (k === tk ? " today" : k < tk ? " past" : "") + '"><h3>' + esc(d.n) + '<small>' + dt.getDate() + '.' + (dt.getMonth() + 1) + '.</small></h3>' +
         '<ul>' + d.am.map(function (x) { var hl = x.charAt(0) === "*"; return '<li' + (hl ? ' class="veg"' : '') + '>' + esc(hl ? x.slice(1) : x) + '</li>'; }).join("") + '</ul>' +
         (d.pm.length ? '<div class="wo-pm"><span class="vt">Nachmittag</span>' + d.pm.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join("") + '</div>' : '') + '</div>';
+      if (MM) h = '<div class="duo-row">' + h + menuCell(k) + '</div>';
       (k < tk ? past : up).push(h);
     });
-    $("kitaWoche").innerHTML = !W ? "" : (W.theme ? '<h3 class="mo-h mo-sub">Wochenthema: ' + esc(W.theme) + '</h3>' : "") + (W.note ? '<h3 class="mo-h mo-sub">' + esc(W.note) + '</h3>' : "") + '<div class="wo-scroll" id="woScroll">' +
-      (up.length ? '<div class="menu-days wo-days">' + up.join("") + '</div>' : '<div class="menu-fun"><img src="'+window.__funImg+'" alt="Hoch die Hände, Wochenende!"></div>') +
-      (past.length ? pastBox("wo-past", past.length, '<div class="menu-days wo-days">' + past.join("") + '</div>', woPastOpen) : "") + '</div>';
+    var gc = MM ? "duo-days" : "menu-days wo-days";
+    $("kitaWoche").innerHTML = !W ? "" : (W.theme ? '<h3 class="mo-h mo-sub">Wochenthema: ' + esc(W.theme) + '</h3>' : "") + (W.note ? '<h3 class="mo-h mo-sub">' + esc(W.note) + '</h3>' : "") + '' + (MM && up.length ? '<div class="duo-hd"><h3>Wochenplan</h3><h3>Speiseplan</h3></div>' : "") + '<div class="wo-scroll" id="woScroll">' +
+      (up.length ? '<div class="' + gc + '">' + up.join("") + '</div>' : '<div class="menu-fun"><img src="'+window.__funImg+'" alt="Hoch die Hände, Wochenende!"></div>') +
+      (past.length ? pastBox("wo-past", past.length, '<div class="' + gc + '">' + past.join("") + '</div>', woPastOpen) : "") + '</div>';
     woFit();
   }
   var woNeed = true, woOld = 0, woTry = 0;
@@ -4077,11 +4092,8 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
       $("kitaMenu").hidden = true;
     }
     /* Tablet/Notebook: im Wochenplan links Wochenplan, rechts Speiseplan */
-    var duo = isWo && window.matchMedia("(min-width: 901px)").matches && allMenus().length > 0;
     var isMenu = kita.kind === "speise" && allMenus().length > 0;
-    $("kitaMenu").hidden = !(isMenu || duo);
-    $("kitaDuo").classList.toggle("duo", duo);
-    if (duo) renderMenu();
+    $("kitaMenu").hidden = !isMenu;
     if (isMenu) {
       renderMenu();
       $("kitaMeta").textContent = ""; $("kitaPdf").hidden = true; $("kitaUp").hidden = true; $("kitaConv").hidden = true;
