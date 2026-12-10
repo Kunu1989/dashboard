@@ -107,7 +107,13 @@ html.ss #ssKita .wo-pm { font-size: 17px; }
 .ss-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 900px) { .ss-duo { grid-template-columns: minmax(0, 1fr); } }
 .ss-th { margin: 0 0 10px; font-weight: 600; color: var(--muted); }
-#ssKita[hidden] { display: none; }
+#ssKita[hidden], #ssClock[hidden] { display: none; }
+#ssClock { text-align: center; padding: 36px 28px; }
+.ssc-d { font-size: 34px; font-weight: 600; color: var(--accent); line-height: 1.2; }
+.ssc-t { font-size: 40px; font-weight: 700; line-height: 1.2; margin-top: 4px; }
+.ssc-h { font-size: 96px; font-weight: 700; line-height: 1.05; margin-top: 14px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.ss-day + .ss-day { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ss-dh { margin: 0 0 10px; font-size: 19px; font-weight: 700; }
 @media (max-width: 900px) { html.ss #p-uebersicht .row2 { grid-template-columns: minmax(0, 1fr); } }
 .rail { position: sticky; top: max(20px, calc(50vh - var(--railh, 0px) / 2)); display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 8px; }
 .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 88px; padding: 10px 2px; border-radius: 12px; color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; }
@@ -1142,6 +1148,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
       <p class="speak-note" id="speakNote" role="status" hidden></p>
       <div class="dayCols" id="twoDays"></div>
     </section>
+    <section class="card" id="ssClock" hidden aria-label="Datum und Uhrzeit"><div class="ssc-d" id="ssClkD"></div><div class="ssc-t" id="ssClkT"></div><div class="ssc-h" id="ssClkH"></div></section>
     <section class="card" id="ssKita" hidden aria-labelledby="ssKitaT"><div class="card-head"><h2 id="ssKitaT">Kita</h2></div><div id="ssKitaB"></div></section>
     <section class="card" id="sbCard" aria-labelledby="sbTitle">
       <div class="card-head"><h2 id="sbTitle">S-Bahn Richtung Hbf</h2><span class="muted" style="font-size:13px">ab Nür-Dutzendteich</span><span class="stamp" id="sbStamp"></span></div>
@@ -1267,7 +1274,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.33 &middot; vom 10.12.2026, 07:10 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.34 &middot; vom 10.12.2026, 10:55 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3792,26 +3799,42 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
   /* ---------- Bildschirmschoner: Übersicht länger als 3 Minuten ohne Bedienung -> Heute und morgen, Wetter, Zitat, Kita-Tag ---------- */
   var ssT = null, ssOn = false, ssMv = null, ssSw = 0;
   function ssMs() { return window.__ssMs ? window.__ssMs() : 180000; }
-  function ssKitaHtml() {
-    var W = null; try { W = planData("plan"); } catch (e) {}
-    var tk = ymd(today), d = null, dt = null;
-    if (W && W.days) W.days.forEach(function (x, idx) {
-      var t = x.d ? parse(x.d) : addDays(parse(W.mon), typeof x.i === "number" ? x.i : idx);
-      if (!d && ymd(t) >= tk) { d = x; dt = t; }
-    });
-    if (!d) return null;
-    var isT = ymd(dt) === tk;
-    $("ssKitaT").textContent = "Kita · " + (isT ? "heute" : esc(d.n)) + ", " + dt.getDate() + "." + (dt.getMonth() + 1) + ".";
+  var WTG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+  function ssKitaDay(d, dt, isT) {
     var mk = ymd(dt), md = null;
     try { allMenus().forEach(function (m) { m.days.forEach(function (x) { if (x.d === mk) md = x; }); }); } catch (e) {}
     var menu = md ? '<div class="mday' + (isT ? " today" : "") + '"><h3>Speiseplan</h3><ul>' + md.i.map(function (x) { return '<li class="' + (x.v ? "veg" : "") + (x.x ? " x" : "") + '">' + (x.v ? '<span class="vt">Vegetarisch</span>' : "") + esc(noCodes(x.t)) + '</li>'; }).join("") + '</ul></div>' : "";
-    return (W.theme ? '<p class="ss-th">Wochenthema: ' + esc(W.theme) + '</p>' : "") + '<div class="' + (menu ? "ss-duo" : "") + '">' +
+    return '<div class="ss-day"><p class="ss-dh">' + (isT ? "Heute, " : "") + WTG[dt.getDay()] + ", " + dt.getDate() + "." + (dt.getMonth() + 1) + ".</p>" +
+      '<div class="' + (menu ? "ss-duo" : "") + '">' +
       '<div class="mday' + (isT ? " today" : "") + '">' + (menu ? '<h3>Wochenplan</h3>' : "") + '<ul>' + d.am.map(function (x) { var hl = x.charAt(0) === "*"; return '<li' + (hl ? ' class="veg"' : '') + '>' + esc(hl ? x.slice(1) : x) + '</li>'; }).join("") + '</ul>' +
-      (d.pm.length ? '<div class="wo-pm"><span class="vt">Nachmittag</span>' + d.pm.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join("") + '</div>' : '') + '</div>' + menu + '</div>';
+      (d.pm.length ? '<div class="wo-pm"><span class="vt">Nachmittag</span>' + d.pm.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join("") + '</div>' : '') + '</div>' + menu + '</div></div>';
   }
+  /* heutiger und nächster Kita-Tag (ist heute kein Kita-Tag: die nächsten beiden) */
+  function ssKitaHtml() {
+    var W = null; try { W = planData("plan"); } catch (e) {}
+    var tk = ymd(today), ds = [];
+    if (W && W.days) W.days.forEach(function (x, idx) {
+      var t = x.d ? parse(x.d) : addDays(parse(W.mon), typeof x.i === "number" ? x.i : idx);
+      if (ymd(t) >= tk) ds.push({d: x, t: t});
+    });
+    ds.sort(function (a, b) { return a.t - b.t; }); ds = ds.slice(0, 2);
+    if (!ds.length) return null;
+    $("ssKitaT").textContent = "Kita";
+    return (W.theme ? '<p class="ss-th">Wochenthema: ' + esc(W.theme) + '</p>' : "") +
+      ds.map(function (o) { return ssKitaDay(o.d, o.t, ymd(o.t) === tk); }).join("");
+  }
+  var MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  function ssClock() {
+    var n = new Date();
+    $("ssClkD").textContent = WTG[n.getDay()];
+    $("ssClkT").textContent = n.getDate() + ". " + MON[n.getMonth()] + " " + n.getFullYear();
+    $("ssClkH").textContent = String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0");
+  }
+  setInterval(function () { if (ssOn) ssClock(); }, 5000);
   var ssI = 0, ssCur = null;
   function ssCards() {
-    var l = [$("twoDays").closest(".card"), $("weather").closest(".card"), document.querySelector("#p-uebersicht .card.quote")];
+    ssClock(); $("ssClock").hidden = false;
+    var l = [$("ssClock"), $("twoDays").closest(".card"), $("weather").closest(".card"), document.querySelector("#p-uebersicht .card.quote")];
     var k = ssKitaHtml(); $("ssKita").hidden = !k; if (k) { $("ssKitaB").innerHTML = k; l.push($("ssKita")); }
     return l.filter(Boolean);
   }
@@ -3842,7 +3865,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     clearInterval(ssMv); ssMv = setInterval(ssStep, window.__ssRot ? window.__ssRot() : 30000);
   }
   window.addEventListener("resize", function () { if (ssOn) ssFit(); });
-  function ssHide() { ssOn = false; clearInterval(ssMv); [].forEach.call(document.querySelectorAll(".ss-cur,.ss-out"), function (x) { x.classList.remove("ss-cur", "ss-out"); }); ssCur = null; document.documentElement.classList.remove("ss"); $("ssKita").hidden = true; }
+  function ssHide() { ssOn = false; clearInterval(ssMv); [].forEach.call(document.querySelectorAll(".ss-cur,.ss-out"), function (x) { x.classList.remove("ss-cur", "ss-out"); }); ssCur = null; document.documentElement.classList.remove("ss"); $("ssKita").hidden = true; $("ssClock").hidden = true; }
   function ssReset() {
     clearTimeout(ssT);
     if (ssOn && curTab() !== "uebersicht") ssHide();
