@@ -97,6 +97,9 @@ body {
 html.ss .rail, html.ss header.top, html.ss #sbCard, html.ss #speakBtn, html.ss #fsBtn, html.ss .stamp, html.ss #legend { display: none !important; }
 html.ss .shell { grid-template-columns: minmax(0, 1fr); }
 html.ss body { cursor: none; overflow: hidden; }
+/* v10.35: im Bildschirmschoner nur die aktuelle Kachel zeigen, keine Hinweise/Texte im Hintergrund */
+html.ss body * { visibility: hidden !important; }
+html.ss .ss-cur, html.ss .ss-cur *, html.ss .ss-out, html.ss .ss-out * { visibility: visible !important; }
 html.ss #p-uebersicht .card { display: none !important; }
 html.ss #p-uebersicht .card.ss-cur, html.ss #p-uebersicht .card.ss-out { display: block !important; position: fixed; left: 50%; top: 50%; width: var(--ssw, 900px); margin: 0; z-index: 50; transform-origin: center; transform: translate(calc(-50% + var(--ssx, 0px)), calc(-50% + var(--ssy, 0px))) scale(var(--sss, 1)); animation: ssIn 2s ease-in-out; }
 html.ss #p-uebersicht .card.ss-out { animation: ssOut 2s ease-in-out forwards; z-index: 49; }
@@ -108,7 +111,8 @@ html.ss #ssKita .wo-pm { font-size: 17px; }
 @media (max-width: 900px) { .ss-duo { grid-template-columns: minmax(0, 1fr); } }
 .ss-th { margin: 0 0 10px; font-weight: 600; color: var(--muted); }
 #ssKita[hidden], #ssClock[hidden] { display: none; }
-#ssClock { text-align: center; padding: 36px 28px; }
+#ssClock { text-align: center; padding: 36px 48px; white-space: nowrap; }
+html.ss #p-uebersicht #ssClock.ss-cur, html.ss #p-uebersicht #ssClock.ss-out { width: max-content; }
 .ssc-d { font-size: 34px; font-weight: 600; color: var(--accent); line-height: 1.2; }
 .ssc-t { font-size: 40px; font-weight: 700; line-height: 1.2; margin-top: 4px; }
 .ssc-h { font-size: 96px; font-weight: 700; line-height: 1.05; margin-top: 14px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
@@ -1274,7 +1278,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.34 &middot; vom 10.12.2026, 10:55 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.35 &middot; vom 10.12.2026, 11:07 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3845,7 +3849,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     for (w = 280; w <= 900; w += 40) {
       if (w > vw - 40 && w > 280) break;
       c.style.setProperty("--ssw", w + "px"); c.style.setProperty("--sss", 1);
-      var h = c.offsetHeight || 1, sc = Math.min((vw - 40) / w, (vh - 40) / h, 3);
+      var h = c.offsetHeight || 1, sc = Math.min((vw - 40) / (c.offsetWidth || w), (vh - 40) / h, 3);
       if (!best || sc > best.sc + 0.01) best = {w: w, sc: sc};
     }
     c.style.setProperty("--ssw", best.w + "px"); c.style.setProperty("--sss", String(Math.max(0.3, best.sc)));
