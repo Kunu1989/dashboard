@@ -801,7 +801,7 @@ html { overscroll-behavior-y: contain; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .leg { display: inline-flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 2px; gap: 2px; }
 .leg .legbtn { font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--ink); display: inline-flex; align-items: center; gap: 8px; padding: 7px 8px 7px 10px; min-height: 36px; border-radius: 999px; cursor: pointer; }
-.leg .legbtn[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.leg .legbtn[aria-pressed="false"] { color: var(--muted); }
 .leg .legbtn[aria-pressed="false"] .dot { opacity: 0.35; }
 .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
 .leg input[type="color"] { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
@@ -1278,7 +1278,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.35 &middot; vom 10.12.2026, 11:07 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.36 &middot; vom 12.12.2026, 10:37 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3494,7 +3494,13 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     Array.prototype.forEach.call(host.querySelectorAll(".legbtn"), function (b) {
       b.addEventListener("click", function () {
         var k = b.getAttribute("data-k");
-        settings.hidden[k] = !settings.hidden[k];
+        /* v10.36: Chip = nur diesen Kalender zeigen; weitere Chips dazuschalten; keiner gewählt = alle */
+        var shown = ORDER.filter(function (x) { return !settings.hidden[x]; });
+        if (shown.length === ORDER.length) { ORDER.forEach(function (x) { settings.hidden[x] = x !== k; }); }
+        else {
+          settings.hidden[k] = !settings.hidden[k];
+          if (ORDER.every(function (x) { return settings.hidden[x]; })) ORDER.forEach(function (x) { settings.hidden[x] = false; });
+        }
         saveSettings(); renderLegend(); renderTwoDays(); renderCal();
       });
     });
