@@ -1143,7 +1143,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
 .wd-r.open .wd-m { background: var(--surface-2); }
 .wd-x { display: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 8px 6px 14px; }
 .wd-r.open .wd-x { display: grid; }
-.wd-p { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "lb lb lb" "ic tp rn"; column-gap: 10px; row-gap: 4px; align-items: center; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.wd-p { display: grid; grid-template-columns: 44px auto minmax(0, 1fr); grid-template-areas: "lb lb lb" "ic tp rn"; column-gap: 10px; row-gap: 4px; align-items: center; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
 .wd-pl { grid-area: lb; display: flex; gap: 8px; align-items: baseline; }
 .wd-pl b { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .wd-pl small { font-size: 12px; color: var(--muted); }
@@ -1151,10 +1151,11 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
 .wd-p .wd-tp { grid-area: tp; }
 .wd-p .wd-t b { font-size: 24px; } .wd-p .wd-t i { font-size: 16px; }
 .wd-p .wd-tx { font-size: 13px; }
-.wd-p .wd-rn { grid-area: rn; flex-direction: column; align-items: flex-end; gap: 2px; }
+.wd-p .wd-rn { grid-area: rn; flex-direction: row; align-items: center; justify-content: flex-end; gap: 14px; }
 .wd-p .wd-u, .wd-p .wd-q { font-size: 15px; min-width: 0; gap: 6px; }
 .wd-p .wd-ic { width: 18px; height: 18px; }
 .wd-p.none { grid-template-areas: "lb tp"; grid-template-columns: auto 1fr; }
+@media (min-width: 901px) and (max-width: 1180px) { .wd-p { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "lb lb" "ic tp" "ic rn"; } .wd-p .wd-rn { justify-content: flex-start; margin-top: 2px; } }
 @media (max-width: 900px) and (min-width: 701px) { .wd-m { grid-template-columns: 120px 44px minmax(0, 1fr) auto 20px; gap: 10px; } .wd-u, .wd-q { min-width: 0; font-size: 17px; } .wd-x { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {
   .wd-m { grid-template-columns: 78px 40px minmax(0, 1fr) 18px; grid-template-areas: "day ic tp ch" "day rn rn rn"; gap: 2px 8px; padding: 9px 4px; min-height: 0; }
@@ -1322,7 +1323,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.37 &middot; vom 14.12.2026, 05:58 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.38 &middot; vom 14.12.2026, 06:03 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3729,7 +3730,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     var rows = DAYS.slice(o.base, o.base + 8).filter(function (w) { return diffDays(parse(w.d), today) > 0; }).slice(0, 7), PA = window.__wxParts || {};
     var dd = '<div class="wb-days wd">' + rows.map(function (w, idx) {
       var dt = parse(w.d), n = diffDays(dt, today), label = n === 1 ? "Morgen" : fWdLong(dt), q = PA[w.d];
-      var open = wbOpen[w.d] !== undefined ? wbOpen[w.d] : idx < 2;
+      var open = wbOpen[w.d] !== undefined ? wbOpen[w.d] : false;
       var mmSum = null;
       if (q && q.parts) { q.parts.forEach(function (c) { if (c && typeof c.mm === "number") mmSum = (mmSum || 0) + c.mm; }); if (mmSum !== null) mmSum = Math.round(mmSum * 10) / 10; }
       var cells = [0, 1, 2].map(function (k) {
