@@ -1135,7 +1135,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
 .wd-t i { font-style: normal; font-size: 19px; font-weight: 500; color: var(--muted); margin-left: 2px; }
 .wd-tx { font-size: 15px; color: var(--muted); line-height: 1.2; overflow-wrap: anywhere; }
 .wd-rn { display: flex; gap: 8px; align-items: center; }
-.wd-u, .wd-q { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 600; color: var(--ink); white-space: nowrap; min-width: 112px; }
+.wd-u, .wd-q { display: inline-flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 600; color: var(--ink); white-space: nowrap; min-width: 112px; }
 .wd-q { min-width: 124px; }
 .wd-ic { width: 24px; height: 24px; flex: none; }
 .wd-chev { width: 11px; height: 11px; border: solid var(--muted); border-width: 0 3px 3px 0; transform: rotate(45deg); justify-self: center; margin-top: -4px; }
@@ -1152,19 +1152,19 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
 .wd-p .wd-t b { font-size: 24px; } .wd-p .wd-t i { font-size: 16px; }
 .wd-p .wd-tx { font-size: 13px; }
 .wd-p .wd-rn { grid-area: rn; flex-direction: row; align-items: center; justify-content: flex-end; gap: 14px; }
-.wd-p .wd-u, .wd-p .wd-q { font-size: 15px; min-width: 0; gap: 6px; }
-.wd-p .wd-ic { width: 18px; height: 18px; }
+.wd-p .wd-u, .wd-p .wd-q { font-size: 16px; min-width: 0; gap: 6px; }
+.wd-p .wd-ic { width: 17px; height: 17px; }
 .wd-p.none { grid-template-areas: "lb tp"; grid-template-columns: auto 1fr; }
 @media (min-width: 901px) and (max-width: 1180px) { .wd-p { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "lb lb" "ic tp" "ic rn"; } .wd-p .wd-rn { justify-content: flex-start; margin-top: 2px; } }
-@media (max-width: 900px) and (min-width: 701px) { .wd-m { grid-template-columns: 120px 44px minmax(0, 1fr) auto 20px; gap: 10px; } .wd-u, .wd-q { min-width: 0; font-size: 17px; } .wd-x { grid-template-columns: 1fr; } }
+@media (max-width: 900px) and (min-width: 701px) { .wd-m { grid-template-columns: 120px 44px minmax(0, 1fr) auto 20px; gap: 10px; } .wd-u, .wd-q { min-width: 0; font-size: 19px; } .wd-x { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {
   .wd-m { grid-template-columns: 78px 40px minmax(0, 1fr) 18px; grid-template-areas: "day ic tp ch" "day rn rn rn"; gap: 2px 8px; padding: 9px 4px; min-height: 0; }
   .wd-day { grid-area: day; } .wd-m > svg.wi { grid-area: ic; width: 38px; height: 30px; } .wd-m > .wd-tp { grid-area: tp; } .wd-m > .wd-rn { grid-area: rn; } .wd-chev { grid-area: ch; }
   .wd-day strong { font-size: 16px; } .wd-day small { font-size: 12px; }
   .wd-t b { font-size: 24px; } .wd-t i { font-size: 16px; } .wd-tx { font-size: 13px; }
-  .wd-m > .wd-rn { gap: 14px; } .wd-m .wd-u, .wd-m .wd-q { font-size: 14px; min-width: 0; gap: 5px; } .wd-m .wd-ic { width: 18px; height: 18px; }
+  .wd-m > .wd-rn { gap: 14px; } .wd-m .wd-u, .wd-m .wd-q { font-size: 16px; min-width: 0; gap: 5px; } .wd-m .wd-ic { width: 18px; height: 18px; }
   .wd-x { grid-template-columns: 1fr; gap: 8px; padding: 2px 0 12px; }
-  .wd-p { grid-template-columns: 38px minmax(0, 1fr) auto; padding: 8px 10px; } .wd-p svg.wi { width: 36px; height: 28px; }
+  .wd-p { grid-template-columns: 38px minmax(0, 1fr); grid-template-areas: "lb lb" "ic tp" "ic rn"; padding: 8px 10px; } .wd-p .wd-rn { justify-content: flex-start; margin-top: 2px; } .wd-p svg.wi { width: 36px; height: 28px; }
 }
 </style>
 
@@ -1323,7 +1323,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.38 &middot; vom 14.12.2026, 06:03 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.39 &middot; vom 14.12.2026, 06:05 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
