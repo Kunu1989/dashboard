@@ -1155,7 +1155,13 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
 .wd-p .wd-u, .wd-p .wd-q { font-size: 16px; min-width: 0; gap: 6px; }
 .wd-p .wd-ic { width: 17px; height: 17px; }
 .wd-p.none { grid-template-areas: "lb tp"; grid-template-columns: auto 1fr; }
-@media (min-width: 901px) and (max-width: 1180px) { .wd-p { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "lb lb" "ic tp" "ic rn"; } .wd-p .wd-rn { justify-content: flex-start; margin-top: 2px; } }
+@media (min-width: 901px) {
+  .wd-m .wd-u, .wd-m .wd-q { font-size: 30px; min-width: 0; gap: 10px; } .wd-m .wd-rn { gap: 28px; } .wd-m .wd-ic { width: 26px; height: 26px; }
+  .wd-p { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "lb lb" "ic tp" "ic rn"; } .wd-p .wd-rn { justify-content: flex-start; margin-top: 4px; gap: 18px; }
+  .wd-p .wd-u, .wd-p .wd-q { font-size: 24px; gap: 8px; } .wd-p .wd-ic { width: 20px; height: 20px; }
+}
+@media (min-width: 901px) and (max-width: 1180px) { .wd-m { grid-template-columns: 130px 48px minmax(0, 1fr) auto 22px; gap: 10px; } .wd-m .wd-rn { gap: 16px; } .wd-m .wd-u, .wd-m .wd-q { font-size: 26px; }
+  .wd-x { grid-template-columns: 1fr; gap: 8px; } .wd-p { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "lb lb lb" "ic tp rn"; } .wd-p .wd-rn { justify-content: flex-end; margin-top: 0; } }
 @media (max-width: 900px) and (min-width: 701px) { .wd-m { grid-template-columns: 120px 44px minmax(0, 1fr) auto 20px; gap: 10px; } .wd-u, .wd-q { min-width: 0; font-size: 19px; } .wd-x { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {
   .wd-m { grid-template-columns: 78px 40px minmax(0, 1fr) 18px; grid-template-areas: "day ic tp ch" "day rn rn rn"; gap: 2px 8px; padding: 9px 4px; min-height: 0; }
@@ -1164,7 +1170,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
   .wd-t b { font-size: 24px; } .wd-t i { font-size: 16px; } .wd-tx { font-size: 13px; }
   .wd-m > .wd-rn { gap: 14px; } .wd-m .wd-u, .wd-m .wd-q { font-size: 16px; min-width: 0; gap: 5px; } .wd-m .wd-ic { width: 18px; height: 18px; }
   .wd-x { grid-template-columns: 1fr; gap: 8px; padding: 2px 0 12px; }
-  .wd-p { grid-template-columns: 38px minmax(0, 1fr); grid-template-areas: "lb lb" "ic tp" "ic rn"; padding: 8px 10px; } .wd-p .wd-rn { justify-content: flex-start; margin-top: 2px; } .wd-p svg.wi { width: 36px; height: 28px; }
+  .wd-p { grid-template-columns: 36px auto minmax(0, 1fr); grid-template-areas: "lb lb lb" "ic t rn" "ic tx tx"; padding: 8px 10px; column-gap: 8px; } .wd-p .wd-tp { display: contents; } .wd-p .wd-t { grid-area: t; } .wd-p .wd-tx { grid-area: tx; } .wd-p .wd-rn { justify-content: flex-end; gap: 6px; } .wd-p .wd-u, .wd-p .wd-q { font-size: 15px; gap: 3px; } .wd-p { padding-right: 8px; } .wd-p .wd-ic { width: 15px; height: 15px; } .wd-p svg.wi { width: 36px; height: 28px; }
 }
 </style>
 
@@ -1323,7 +1329,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.39 &middot; vom 14.12.2026, 06:05 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.40 &middot; vom 14.12.2026, 06:13 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
