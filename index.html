@@ -1141,7 +1141,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
 .wd-chev { width: 11px; height: 11px; border: solid var(--muted); border-width: 0 3px 3px 0; transform: rotate(45deg); justify-self: center; margin-top: -4px; }
 .wd-r.open .wd-chev { transform: rotate(-135deg); margin-top: 4px; }
 .wd-r.open .wd-m { background: var(--surface-2); }
-.wd-x { display: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 8px 6px 14px; }
+.wd-x { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 8px 6px 14px; }
 .wd-r.open .wd-x { display: grid; }
 .wd-p { container-type: inline-size; display: grid; grid-template-columns: 44px auto minmax(0, 1fr); grid-template-areas: "lb lb lb" "ic tp rn"; column-gap: 10px; row-gap: 4px; align-items: center; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
 .wd-pl { grid-area: lb; display: flex; gap: 8px; align-items: baseline; }
@@ -1336,7 +1336,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.42 &middot; vom 14.12.2026, 06:25 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.43 &middot; vom 14.12.2026, 10:38 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -1664,11 +1664,12 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     var h = j.hourly, days = {}, out = {};
     for (var i = 0; i < h.time.length; i++) {
       var p = bparts(h.time[i] * 1000), key = p.year + "-" + p.month + "-" + p.day, hr = +p.hour;
-      var d = days[key] || (days[key] = {p: 0, mm: 0, parts: [[], [], []]});
+      var d = days[key] || (days[key] = {p: 0, mm: 0, parts: [[], [], [], []]});
       var pp = h.precipitation_probability[i] || 0;
       d.p = Math.max(d.p, pp); d.mm += h.precipitation[i] || 0;
-      var idx = hr >= 6 && hr < 12 ? 0 : hr >= 12 && hr < 18 ? 1 : hr >= 18 && hr < 22 ? 2 : -1;
-      if (idx >= 0) d.parts[idx].push({c: h.weather_code[i], p: pp, mm: h.precipitation[i] || 0, t: h.temperature_2m[i], day: h.is_day[i] === 1});
+      var idx = hr >= 6 && hr < 12 ? 0 : hr >= 12 && hr < 18 ? 1 : hr >= 18 && hr < 22 ? 2 : 3, dn = d;
+      if (idx === 3 && hr < 6) { var pv = new Date(Date.UTC(+p.year, +p.month - 1, +p.day) - 864e5), pk = pv.getUTCFullYear() + "-" + ("0" + (pv.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + pv.getUTCDate()).slice(-2); dn = days[pk] || (days[pk] = {p: 0, mm: 0, parts: [[], [], [], []]}); }
+      dn.parts[idx].push({c: h.weather_code[i], p: pp, mm: h.precipitation[i] || 0, t: h.temperature_2m[i], day: h.is_day[i] === 1});
     }
     Object.keys(days).forEach(function (key) {
       var d = days[key];
@@ -3746,9 +3747,9 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
       var open = wbOpen[w.d] !== undefined ? wbOpen[w.d] : false;
       var mmSum = null;
       if (q && q.parts) { q.parts.forEach(function (c) { if (c && typeof c.mm === "number") mmSum = (mmSum || 0) + c.mm; }); if (mmSum !== null) mmSum = Math.round(mmSum * 10) / 10; }
-      var cells = [0, 1, 2].map(function (k) {
+      var cells = [0, 1, 2, 3].map(function (k) {
         var c = q && q.parts && q.parts[k];
-        var lb = '<span class="wd-pl"><b>' + ["Morgens", "Mittags", "Abends"][k] + '</b><small>' + ["6–12 Uhr", "12–18 Uhr", "18–22 Uhr"][k] + '</small></span>';
+        var lb = '<span class="wd-pl"><b>' + ["Morgens", "Mittags", "Abends", "Nachts"][k] + '</b><small>' + ["6–12 Uhr", "12–18 Uhr", "18–22 Uhr", "22–6 Uhr"][k] + '</small></span>';
         if (!c) return '<div class="wd-p none">' + lb + '<span class="wd-tx">–</span></div>';
         return '<div class="wd-p">' + lb + wxIcon(iconKind(c.ic, c.p, null, c.ph), c.ph) + wdTemp(c.hi, c.lo != null ? c.lo : null, c.ph) + wdRain(c.p, c.mm) + '</div>';
       }).join("");
