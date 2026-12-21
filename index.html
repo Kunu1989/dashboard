@@ -1351,7 +1351,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.48 &middot; vom 15.12.2026, 07:12 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.49 &middot; vom 21.12.2026, 15:25 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3896,7 +3896,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     clearTimeout(idleT);
     var ms = window.__idleMs ? window.__idleMs() : 300000;
     if (curTab() === "uebersicht" || !ms) return;
-    idleT = setTimeout(function () { if (!busy && curTab() !== "uebersicht" && !(window.__watchOn && window.__watchOn())) location.hash = "uebersicht"; else bump(); }, ms);
+    idleT = setTimeout(function () { if (!busy && curTab() !== "uebersicht" && !(window.__watchOn && window.__watchOn()) && !(window.__showOn && window.__showOn())) location.hash = "uebersicht"; else bump(); }, ms);
   }
   ["pointerdown", "keydown", "touchstart", "scroll"].forEach(function (ev) { window.addEventListener(ev, bump, {passive: true}); });
   window.addEventListener("hashchange", function () { showTab(); bump(); ssReset(); });
@@ -3975,7 +3975,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     clearTimeout(ssT);
     if (ssOn && curTab() !== "uebersicht") ssHide();
     if (curTab() !== "uebersicht" || ssOn) return;
-    ssT = setTimeout(function () { if (curTab() === "uebersicht" && !ssOn) ssShow(); }, ssMs());
+    ssT = setTimeout(function () { if (window.__showOn && window.__showOn()) return ssReset(); if (curTab() === "uebersicht" && !ssOn) ssShow(); }, ssMs());
   }
   /* Antippen weckt nur auf (die Berührung geht nicht an die Übersicht durch) */
   ["pointerdown", "touchstart", "mousedown", "click", "keydown", "wheel"].forEach(function (ev) {
@@ -4938,6 +4938,7 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
       $("shCount").textContent = (sh.i + 1) + " / " + len;
       var dd = s.dates && s.dates[sh.order[sh.i]], dl = $("shDate"); dl.textContent = dd ? fDate(dd) : ""; dl.hidden = !dl.textContent;
     }
+    window.__showOn = function () { return !!sh.on; };
     function arm() { clearInterval(sh.timer); if (!sh.paused && sh.on) sh.timer = setInterval(function () { go(sh.i + 1); }, SEC * 1000); }
     function step(d) { go(sh.i + d); arm(); showCtl(); }
     function start(k) {
