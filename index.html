@@ -1354,7 +1354,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.50 &middot; vom 25.12.2026, 11:00 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.51 &middot; vom 25.12.2026, 22:15 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3972,7 +3972,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     var l = ssCards(); if (!l.length) return;
     var old = ssCur;
     ssCur = l[ssI++ % l.length];
-    if (old && old.id === "ssPhoto") ssPhotoNext();
+    if (old && old.id === "ssPhoto") setTimeout(function () { if (!ssCur || ssCur.id !== "ssPhoto") ssPhotoNext(); }, 2600);
     if (old && old !== ssCur) { old.classList.remove("ss-cur"); old.classList.add("ss-out"); setTimeout(function () { old.classList.remove("ss-out"); }, 2200); }
     ssCur.classList.remove("ss-out"); ssCur.classList.add("ss-cur");
     var r = document.documentElement.style;
