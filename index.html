@@ -106,6 +106,8 @@ html.ss #p-uebersicht .card.ss-out { animation: ssOut 2s ease-in-out forwards; z
 @keyframes ssIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ssOut { from { opacity: 1; } to { opacity: 0; } }
 html.ss #ssKita li { font-size: 19px; }
+html.ss #p-uebersicht #ssPhoto.ss-cur, html.ss #p-uebersicht #ssPhoto.ss-out { padding: 0; overflow: hidden; }
+#ssPhotoI { display: block; width: 100%; height: auto; }
 html.ss #ssKita .wo-pm { font-size: 17px; }
 .ss-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 900px) { .ss-duo { grid-template-columns: minmax(0, 1fr); } }
@@ -1226,6 +1228,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
       <div class="dayCols" id="twoDays"></div>
     </section>
     <section class="card" id="ssClock" hidden aria-label="Datum und Uhrzeit"><div class="ssc-d" id="ssClkD"></div><div class="ssc-t" id="ssClkT"></div><div class="ssc-h" id="ssClkH"></div></section>
+    <section class="card" id="ssPhoto" hidden aria-hidden="true"><img id="ssPhotoI" alt=""></section>
     <section class="card" id="ssKita" hidden aria-labelledby="ssKitaT"><div class="card-head"><h2 id="ssKitaT">Kita</h2></div><div id="ssKitaB"></div></section>
     <section class="card" id="sbCard" aria-labelledby="sbTitle">
       <div class="card-head"><h2 id="sbTitle">S-Bahn Richtung Hbf</h2><span class="muted" style="font-size:13px">ab Nür-Dutzendteich</span><span class="stamp" id="sbStamp"></span></div>
@@ -1351,7 +1354,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.49 &middot; vom 21.12.2026, 15:25 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.50 &middot; vom 25.12.2026, 11:00 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3936,11 +3939,21 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     $("ssClkH").textContent = String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0");
   }
   setInterval(function () { if (ssOn) ssClock(); }, 5000);
-  var ssI = 0, ssCur = null;
+  var ssI = 0, ssCur = null, ssPhotoOk = false, ssPhotoU = null;
+  /* zufälliges Bild aus dem Ordner „Familie“ als letzte Kachel jeder Runde */
+  function ssPhotoNext() {
+    var u = window.__randPhoto ? window.__randPhoto() : null, im = $("ssPhotoI");
+    if (!u) { ssPhotoOk = false; return; }
+    im.onload = function () { ssPhotoOk = true; if (ssCur && ssCur.id === "ssPhoto") ssFit(); };
+    im.onerror = function () { ssPhotoOk = false; };
+    var old = ssPhotoU; ssPhotoU = u; im.src = u;
+    if (old) setTimeout(function () { try { URL.revokeObjectURL(old); } catch (e) {} }, 3000);
+  }
   function ssCards() {
     ssClock(); $("ssClock").hidden = false;
     var l = [$("ssClock"), $("twoDays").closest(".card"), $("weather").closest(".card"), document.querySelector("#p-uebersicht .card.quote")];
     var k = ssKitaHtml(); $("ssKita").hidden = !k; if (k) { $("ssKitaB").innerHTML = k; l.push($("ssKita")); }
+    if (ssPhotoOk) l.push($("ssPhoto"));
     return l.filter(Boolean);
   }
   /* jede Kachel einzeln, formatfüllend (skaliert), alle 10 Sekunden die nächste */
@@ -3959,6 +3972,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     var l = ssCards(); if (!l.length) return;
     var old = ssCur;
     ssCur = l[ssI++ % l.length];
+    if (old && old.id === "ssPhoto") ssPhotoNext();
     if (old && old !== ssCur) { old.classList.remove("ss-cur"); old.classList.add("ss-out"); setTimeout(function () { old.classList.remove("ss-out"); }, 2200); }
     ssCur.classList.remove("ss-out"); ssCur.classList.add("ss-cur");
     var r = document.documentElement.style;
@@ -3966,7 +3980,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     ssFit(); setTimeout(ssFit, 300);
   }
   function ssShow() {
-    document.documentElement.classList.add("ss"); ssOn = true; ssI = 0; ssCur = null; ssStep();
+    document.documentElement.classList.add("ss"); ssOn = true; ssI = 0; ssCur = null; ssPhotoOk = false; ssPhotoNext(); ssStep();
     clearInterval(ssMv); ssMv = setInterval(ssStep, window.__ssRot ? window.__ssRot() : 30000);
   }
   window.addEventListener("resize", function () { if (ssOn) ssFit(); });
@@ -4939,6 +4953,7 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
       var dd = s.dates && s.dates[sh.order[sh.i]], dl = $("shDate"); dl.textContent = dd ? fDate(dd) : ""; dl.hidden = !dl.textContent;
     }
     window.__showOn = function () { return !!sh.on; };
+    window.__randPhoto = function () { var q = S.familie; if (!q || !q.blobs || !q.blobs.length) return null; try { return URL.createObjectURL(q.blobs[Math.floor(Math.random() * q.blobs.length)]); } catch (e) { return null; } };
     function arm() { clearInterval(sh.timer); if (!sh.paused && sh.on) sh.timer = setInterval(function () { go(sh.i + 1); }, SEC * 1000); }
     function step(d) { go(sh.i + d); arm(); showCtl(); }
     function start(k) {
