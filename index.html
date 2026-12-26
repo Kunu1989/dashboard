@@ -1116,6 +1116,11 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
 .td-r.td-done .td-ck::after { content: ""; position: absolute; left: 7px; top: 2px; width: 6px; height: 12px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .td-r.td-done .td-n { color: var(--muted); text-decoration: line-through; }
 .td-r.td-out { opacity: 0; transition: opacity .3s; }
+.td-trash { display: none; flex: 0 0 auto; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--muted); place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.td-trash svg { width: 22px; height: 22px; }
+.td-trash:hover, .td-trash:active { color: #c0392b; background: var(--surface-2); }
+.td-r.td-done .td-trash { display: grid; }
+.td-r.td-done .td-grip { visibility: hidden; pointer-events: none; }
 .td-r.td-drag { position: relative; z-index: 2; border-radius: 12px; border-bottom-color: transparent; box-shadow: 0 0 0 2px var(--accent), 0 8px 22px rgba(0,0,0,.18); cursor: grabbing; }
 .td-r.td-drag .td-grip { color: var(--accent); cursor: grabbing; }
 .td-empty { margin: 14px 0 4px; color: var(--muted); font-size: 15px; }
@@ -1357,7 +1362,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.53 &middot; vom 25.12.2026, 22:36 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.54 &middot; vom 26.12.2026, 18:19 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -1366,7 +1371,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
       <form id="tdForm" class="td-add" autocomplete="off"><input id="tdIn" type="text" maxlength="200" enterkeyhint="done" placeholder="Neue Aufgabe …" autocapitalize="sentences" aria-label="Neue Aufgabe"><button type="submit" id="tdBtn" class="td-addb">Hinzufügen</button></form>
       <ul id="tdList" class="td-list"></ul>
       <p id="tdEmpty" class="td-empty" hidden></p>
-      <p class="td-hint">Antippen = erledigt. Am Griff links ziehen = Reihenfolge ändern. Die Liste ist mit Trello verbunden.</p>
+      <p class="td-hint">Antippen = erledigt (bleibt durchgestrichen stehen), Mülleimer rechts = löschen. Am Griff links ziehen = Reihenfolge ändern. Die Liste ist mit Trello verbunden.</p>
     </section>
     <div id="tdToast" class="ek-toast" hidden><span id="tdToastT"></span><button type="button" id="tdUndo">Rückgängig</button></div>
   </div>
@@ -5497,6 +5502,7 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
   var cnt = document.getElementById("tdCount"), st = document.getElementById("tdState"), empty = document.getElementById("tdEmpty");
   var toast = document.getElementById("tdToast"), toastT = document.getElementById("tdToastT"), undoB = document.getElementById("tdUndo");
   var KEY = "fd:todo", items = [], loaded = false, ops = 0, drag = null, lastErr = "", toastT0 = null, undoIt = null, tmpN = 0;
+  var TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
   var GRIP = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
   function F() { return window.__fd; }
   function on() { return !!(F() && F().remoteOn()); }
@@ -5508,9 +5514,10 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
 
   function render() {
     list.innerHTML = items.map(function (x) {
-      return '<li class="td-r' + (x.tmp ? " td-tmp" : "") + '" data-id="' + esc(x.id) + '"><span class="td-grip" aria-hidden="true">' + GRIP + '</span><span class="td-ck" role="checkbox" aria-checked="false" aria-label="Erledigt"></span><span class="td-n">' + esc(x.name) + '</span></li>';
+      return '<li class="td-r' + (x.tmp ? " td-tmp" : "") + (x.done ? " td-done" : "") + '" data-id="' + esc(x.id) + '"><span class="td-grip" aria-hidden="true">' + GRIP + '</span><span class="td-ck" role="checkbox" aria-checked="' + (x.done ? "true" : "false") + '" aria-label="Erledigt"></span><span class="td-n">' + esc(x.name) + '</span><button type="button" class="td-trash" aria-label="Aufgabe löschen" title="Löschen">' + TRASH + '</button></li>';
     }).join("");
-    cnt.textContent = items.length ? items.length + " offen" : "";
+    var nOpen = items.filter(function (x) { return !x.done; }).length;
+    cnt.textContent = items.length ? nOpen + " offen" : "";
     var noCfg = !on();
     empty.hidden = items.length > 0 && !noCfg;
     empty.textContent = noCfg ? "Für die To-Do-Liste fehlt die Verbindung zum Script (Optionen › Verbindung)." : (loaded ? "Keine offenen Aufgaben. Oben eintragen und „Hinzufügen“ tippen." : "Wird geladen …");
@@ -5519,13 +5526,15 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
   }
   function fail(e, what) { lastErr = what + ": " + msg(e); render(); showToast("Trello: " + what + " fehlgeschlagen (" + msg(e) + ")", null); }
 
+  function sortItems() { var o = items.filter(function (x) { return !x.done; }), d = items.filter(function (x) { return x.done; }); items = o.concat(d); }
   function load() {
     if (!on() || ops > 0 || drag) return Promise.resolve();
     return F().post({action: "todoList"}, 30000).then(function (j) {
       if (ops > 0 || drag) return;
       var cs = (j && Array.isArray(j.cards)) ? j.cards : [];
-      cs.sort(function (a, b) { return a.pos - b.pos; });
-      items = cs.map(function (c) { return {id: c.id, name: c.name, pos: c.pos}; }).concat(items.filter(function (x) { return x.tmp; }));
+      cs.sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0) || a.pos - b.pos; });
+      items = cs.map(function (c) { return {id: c.id, name: c.name, pos: c.pos, done: !!c.done}; }).concat(items.filter(function (x) { return x.tmp; }));
+      sortItems();
       loaded = true; lastErr = ""; save(); render();
     }, function (e) { lastErr = "Laden: " + msg(e); render(); });
   }
@@ -5544,7 +5553,7 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
       ops--;
       var c = j && j.card; if (!c || !c.id) { bad({message: "keine Karte zurückbekommen"}); return; }
       it.id = c.id; it.pos = c.pos; delete it.tmp; lastErr = ""; save();
-      if (it.done) doneIt(it); else render();
+      if (it.done) { it.done = false; setDone(it, true); } else render();
     }, function (e) { ops--; bad(e); });
   });
 
@@ -5553,45 +5562,43 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     clearTimeout(toastT0); toastT.textContent = t; undoB.hidden = !it; undoIt = it; toast.hidden = false;
     toastT0 = setTimeout(function () { toast.hidden = true; undoIt = null; }, it ? 5000 : 6000);
   }
-  function doneIt(it) {
+  function setDone(it, v) {
+    it.done = v; sortItems(); save(); render();
+    if (it.tmp) return;
+    ops++;
+    F().post({action: "todoCheck", id: it.id, done: v}, 30000).then(function (j) {
+      ops--; if (j && j.card && typeof j.card.pos === "number") { it.pos = j.card.pos; save(); } if (lastErr) { lastErr = ""; render(); }
+    }, function (e) { ops--; it.done = !v; sortItems(); save(); render(); fail(e, v ? "Abhaken" : "Zurücksetzen"); });
+  }
+  function trashIt(it) {
+    var k = items.indexOf(it); if (k >= 0) items.splice(k, 1);
+    save(); render();
+    showToast("„" + it.name + "“ gelöscht", it);
+    if (it.tmp) return;
     ops++;
     F().post({action: "todoDone", id: it.id, done: true}, 30000).then(function () { ops--; if (lastErr) { lastErr = ""; render(); } }, function (e) {
-      ops--; if (items.indexOf(it) < 0) { insertByPos(it); save(); } fail(e, "Abhaken");
+      ops--; if (items.indexOf(it) < 0) { items.push(it); sortItems(); save(); render(); } fail(e, "Löschen");
     });
-  }
-  function insertByPos(it) {
-    var i = 0; while (i < items.length && items[i].pos <= it.pos) i++;
-    items.splice(i, 0, it); render();
   }
   list.addEventListener("click", function (ev) {
     if (ev.target.closest(".td-grip")) return;
-    var li = ev.target.closest(".td-r"); if (!li || li.classList.contains("td-done")) return;
+    var li = ev.target.closest(".td-r"); if (!li) return;
     var it = items.filter(function (x) { return x.id === li.getAttribute("data-id"); })[0]; if (!it) return;
-    li.classList.add("td-done"); li.querySelector(".td-ck").setAttribute("aria-checked", "true");
-    setTimeout(function () { li.classList.add("td-out"); }, 600);
-    setTimeout(function () {
-      var k = items.indexOf(it); if (k >= 0) items.splice(k, 1);
-      save(); render();
-    }, 900);
-    showToast("„" + it.name + "“ erledigt", it);
-    if (it.tmp) { it.done = true; return; }
-    doneIt(it);
+    if (ev.target.closest(".td-trash")) { trashIt(it); return; }
+    setDone(it, !it.done);
   });
   undoB.addEventListener("click", function () {
     var it = undoIt; toast.hidden = true; undoIt = null; if (!it) return;
-    setTimeout(function () {
-      if (items.indexOf(it) < 0) insertByPos(it);
-      save(); render();
-      if (it.tmp) { it.done = false; return; }
-      ops++;
-      F().post({action: "todoDone", id: it.id, done: false}, 30000).then(function () { ops--; }, function (e) { ops--; fail(e, "Rückgängig"); });
-    }, 950);
+    if (items.indexOf(it) < 0) { items.push(it); sortItems(); save(); render(); }
+    if (it.tmp) return;
+    ops++;
+    F().post({action: "todoDone", id: it.id, done: false}, 30000).then(function () { ops--; }, function (e) { ops--; fail(e, "Rückgängig"); });
   });
 
   /* Ziehen zum Sortieren (nur am Griff) */
   list.addEventListener("pointerdown", function (ev) {
     var g = ev.target.closest(".td-grip"); if (!g || drag) return;
-    var li = g.closest(".td-r"); if (!li || li.classList.contains("td-tmp")) return;
+    var li = g.closest(".td-r"); if (!li || li.classList.contains("td-tmp") || li.classList.contains("td-done")) return;
     ev.preventDefault();
     try { g.setPointerCapture(ev.pointerId); } catch (e) {}
     drag = {li: li, g: g, id: li.getAttribute("data-id"), from: [].indexOf.call(list.children, li), pid: ev.pointerId, y: ev.clientY};
@@ -5614,8 +5621,9 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
   function endDrag(ev) {
     if (!drag || (ev && ev.pointerId !== drag.pid)) return;
     var d = drag; drag = null; d.li.classList.remove("td-drag");
-    var to = [].indexOf.call(list.children, d.li);
-    if (to === d.from) return;
+    var to = [].indexOf.call(list.children, d.li), nO = items.filter(function (x) { return !x.done; }).length;
+    if (to > nO - 1) to = nO - 1;
+    if (to === d.from) { render(); return; }
     var it = items.splice(d.from, 1)[0]; items.splice(to, 0, it);
     var prev = items[to - 1], next = items[to + 1], pos;
     if (prev && next) pos = (prev.pos + next.pos) / 2;
