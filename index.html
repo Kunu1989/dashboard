@@ -1116,6 +1116,14 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
 .td-r.td-done .td-ck::after { content: ""; position: absolute; left: 7px; top: 2px; width: 6px; height: 12px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .td-r.td-done .td-n { color: var(--muted); text-decoration: line-through; }
 .td-r.td-out { opacity: 0; transition: opacity .3s; }
+.td-ck { transition: background-color .15s ease; }
+.td-ck.td-burst { animation: tdPop .42s cubic-bezier(.3,1.6,.5,1); }
+.td-ck.td-burst::before { content: ""; position: absolute; left: -9px; top: -9px; right: -9px; bottom: -9px; border-radius: 50%; border: 3px dotted var(--accent); pointer-events: none; animation: tdRays .5s ease-out forwards; }
+@keyframes tdPop { 0% { transform: scale(.78); } 55% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@keyframes tdRays { 0% { transform: scale(.55); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+.td-r.td-fly { position: relative; z-index: 3; box-shadow: 0 6px 18px rgba(0,0,0,.16); border-radius: 12px; }
+.td-r.td-done .td-n { transition: color .25s ease; }
+@media (prefers-reduced-motion: reduce) { .td-ck.td-burst, .td-ck.td-burst::before { animation: none; } }
 .td-trash { display: none; flex: 0 0 auto; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--muted); place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .td-trash svg { width: 22px; height: 22px; }
 .td-trash:hover, .td-trash:active { color: #c0392b; background: var(--surface-2); }
@@ -1362,7 +1370,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.54 &middot; vom 26.12.2026, 18:19 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.55 &middot; vom 26.12.2026, 22:28 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -5562,8 +5570,38 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     clearTimeout(toastT0); toastT.textContent = t; undoB.hidden = !it; undoIt = it; toast.hidden = false;
     toastT0 = setTimeout(function () { toast.hidden = true; undoIt = null; }, it ? 5000 : 6000);
   }
+  var RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Liste neu ordnen: andere Zeilen rücken weich nach, die bewegte Zeile gleitet leicht verblasst und gekippt an ihren neuen Platz */
+  function flip(fn, movedId) {
+    var top = {}; [].forEach.call(list.children, function (li) { top[li.getAttribute("data-id")] = li.getBoundingClientRect().top; });
+    fn();
+    if (RM || !list.children[0] || !list.children[0].animate) return;
+    [].forEach.call(list.children, function (li) {
+      var id = li.getAttribute("data-id"); if (top[id] == null) return;
+      var dy = top[id] - li.getBoundingClientRect().top; if (!dy) return;
+      if (id === movedId) {
+        li.classList.add("td-fly");
+        var a = li.animate([
+          {transform: "translateY(" + dy + "px) rotate(-.9deg)", opacity: .55},
+          {transform: "translateY(" + dy * .15 + "px) rotate(.4deg)", opacity: .8, offset: .8},
+          {transform: "translateY(0) rotate(0)", opacity: 1}
+        ], {duration: 560, easing: "cubic-bezier(.32,.72,.3,1)"});
+        a.onfinish = a.oncancel = function () { li.classList.remove("td-fly"); };
+      } else {
+        li.animate([{transform: "translateY(" + dy + "px)"}, {transform: "translateY(0)"}], {duration: 460, easing: "cubic-bezier(.32,.72,.3,1)"});
+      }
+    });
+  }
   function setDone(it, v) {
-    it.done = v; sortItems(); save(); render();
+    it.done = v;
+    var li = list.querySelector('.td-r[data-id="' + String(it.id).replace(/"/g, "") + '"]');
+    if (li) {
+      li.classList.toggle("td-done", v);
+      var ck = li.querySelector(".td-ck"); ck.setAttribute("aria-checked", v ? "true" : "false");
+      if (v) { ck.classList.remove("td-burst"); void ck.offsetWidth; ck.classList.add("td-burst"); }
+    }
+    save();
+    setTimeout(function () { flip(function () { sortItems(); render(); }, it.id); }, li && !RM ? (v ? 800 : 250) : 0);
     if (it.tmp) return;
     ops++;
     F().post({action: "todoCheck", id: it.id, done: v}, 30000).then(function (j) {
