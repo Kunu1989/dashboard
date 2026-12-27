@@ -1370,7 +1370,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.58 &middot; vom 27.12.2026, 15:27 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.59 &middot; vom 27.12.2026, 15:33 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -1544,8 +1544,18 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
       var first = !synced; synced = true;
       var qz = docs["settings/zitate"], nq = qz && Array.isArray(qz.quotes) ? qz.quotes.length : 0;
       window.__fdSync = {at: Date.now(), n: Object.keys(docs).length, q: nq, err: ""};
-      /* Zitate, die nur auf diesem Gerät liegen (Hochladen damals nicht durchgekommen), einmalig in die Ablage übernehmen */
-      try { var lq = rd("settings/zitate"); if (!nq && lq && Array.isArray(lq.quotes) && lq.quotes.length) post({action: "set", path: "settings/zitate", data: lq}).then(function () { window.__fdSync.pushed = lq.quotes.length; }, function () {}); } catch (e) {}
+      /* Daten, die nur auf diesem Gerät liegen (Hochladen kam damals nicht durch, Ablage wurde zurückgesetzt), in die Ablage übernehmen */
+      try {
+        var pre = P + "db:", up = [];
+        for (var li = 0; li < localStorage.length; li++) {
+          var lk = localStorage.key(li); if (!lk || lk.indexOf(pre) !== 0) continue;
+          var lp = lk.slice(pre.length);
+          if (!/^(kita|settings)\//.test(lp) || !/^[A-Za-z0-9_\-\/]{1,80}$/.test(lp) || docs[lp] !== undefined) continue;
+          var ld = rd(lp); if (ld && typeof ld === "object" && JSON.stringify(ld) !== JSON.stringify(SEEDS[lp] || null)) up.push([lp, ld]);
+        }
+        window.__fdSync.pushed = 0;
+        up.forEach(function (x) { post({action: "set", path: x[0], data: x[1]}).then(function () { window.__fdSync.pushed++; }, function () {}); });
+      } catch (e) {}
       (first ? Object.keys(subs) : changed).forEach(notify);
     }).catch(function (e) {
       window.__fdSync = {at: Date.now(), n: 0, q: 0, err: (e && e.message) || "unbekannt"};
