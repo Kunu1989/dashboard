@@ -1370,7 +1370,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.56 &middot; vom 27.12.2026, 05:15 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.57 &middot; vom 27.12.2026, 15:17 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -1542,8 +1542,13 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
         if (JSON.stringify(docs[p]) !== JSON.stringify(rd(p))) { putLocal(p, docs[p]); changed.push(p); }
       });
       var first = !synced; synced = true;
+      var qz = docs["settings/zitate"], nq = qz && Array.isArray(qz.quotes) ? qz.quotes.length : 0;
+      window.__fdSync = {at: Date.now(), n: Object.keys(docs).length, q: nq, err: ""};
       (first ? Object.keys(subs) : changed).forEach(notify);
-    }).catch(function () {}).then(function () { syncing = null; });
+    }).catch(function (e) {
+      window.__fdSync = {at: Date.now(), n: 0, q: 0, err: (e && e.message) || "unbekannt"};
+      if (!window.__fdRetry) { window.__fdRetry = setTimeout(function () { window.__fdRetry = 0; syncNow(); }, 20000); }
+    }).then(function () { syncing = null; });
     return syncing;
   }
   var db = {
@@ -1788,8 +1793,9 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     ts.addEventListener("click", function () {
       saveCfg({calUrl: u.value.trim(), calKey: k.value.trim()});
       say("Wird geprüft …");
-      api("getall", {}, 25000).then(function () {
-        say("Verbindung klappt." + "", "ok");
+      api("getall", {}, 25000).then(function (j) {
+        var dd = (j && j.docs) || {}, qz = dd["settings/zitate"], nq = qz && Array.isArray(qz.quotes) ? qz.quotes.length : 0;
+        say("Verbindung klappt. In der Ablage liegen " + Object.keys(dd).length + " Einträge, davon " + nq + " Zitate." + (nq ? "" : " Es sind keine Zitate gespeichert: In Optionen die Excel-Datei mit dem Blatt „Zitate“ noch einmal hochladen."), "ok");
         try { window.dispatchEvent(new Event("fd-config")); } catch (e) {}
       }, function (e) {
         say(e && e.code === "no_config" ? "Bitte zuerst den Link eintragen." : "Verbindung klappt nicht (" + ((e && e.message) || "unbekannt") + "). Link, Schlüssel und Freigabe „Jeder“ prüfen.", "err");
@@ -5386,7 +5392,7 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     /* Zitate aus Excel */
     var QBASE = QUOTES.map(function (q) { return q.slice(); }), qdb = null, qCustom = false;
     function qmsg(t, kind) { var e = $("adQStatus"); e.textContent = t || ""; e.className = "kita-status" + (kind ? " " + kind : ""); }
-    function qinfo() { $("adQInfo").textContent = QUOTES.length ? "Aktuell: " + QUOTES.length + " Zitate aus deiner Excel-Datei." : "Noch keine Zitate. Lade eine Excel-Datei mit dem Blatt „Zitate“ hoch."; }
+    function qinfo() { $("adQInfo").textContent = QUOTES.length ? "Aktuell: " + QUOTES.length + " Zitate aus deiner Excel-Datei." : "Noch keine Zitate. Lade eine Excel-Datei mit dem Blatt „Zitate“ hoch." + (window.__fdSync && window.__fdSync.err ? " Abgleich mit dem Script fehlgeschlagen: " + window.__fdSync.err + "." : ""); }
     function cleanQ(arr) {
       var r = [], tot = 0;
       if (!Array.isArray(arr)) return r;
