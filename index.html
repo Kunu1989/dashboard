@@ -1129,7 +1129,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
 .td-trash:hover, .td-trash:active { color: #c0392b; background: var(--surface-2); }
 .td-r.td-done .td-trash { display: grid; }
 .td-r.td-done .td-grip { visibility: hidden; pointer-events: none; }
-.td-r.td-drag { position: relative; z-index: 2; border-radius: 12px; border-bottom-color: transparent; box-shadow: 0 0 0 2px var(--accent), 0 8px 22px rgba(0,0,0,.18); cursor: grabbing; }
+.td-r.td-drag { position: relative; z-index: 4; will-change: transform; border-radius: 12px; border-bottom-color: transparent; box-shadow: 0 0 0 2px var(--accent), 0 8px 22px rgba(0,0,0,.18); cursor: grabbing; }
 .td-r.td-drag .td-grip { color: var(--accent); cursor: grabbing; }
 .td-empty { margin: 14px 0 4px; color: var(--muted); font-size: 15px; }
 .td-hint { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
@@ -1370,7 +1370,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.55 &middot; vom 26.12.2026, 22:28 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.56 &middot; vom 27.12.2026, 05:15 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -5633,46 +5633,70 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     F().post({action: "todoDone", id: it.id, done: false}, 30000).then(function () { ops--; }, function (e) { ops--; fail(e, "Rückgängig"); });
   });
 
-  /* Ziehen zum Sortieren (nur am Griff) */
+  /* Ziehen zum Sortieren: die Zeile klebt am Finger, die anderen weichen weich aus, beim Loslassen rastet sie ein */
+  function scrollPar() { var n = list; while (n && n !== document.body) { if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; n = n.parentElement; } return null; }
+  function scrollY0() { var sp = drag && drag.sp; return sp ? sp.scrollTop : (window.pageYOffset || 0); }
   list.addEventListener("pointerdown", function (ev) {
     var g = ev.target.closest(".td-grip"); if (!g || drag) return;
     var li = g.closest(".td-r"); if (!li || li.classList.contains("td-tmp") || li.classList.contains("td-done")) return;
     ev.preventDefault();
     try { g.setPointerCapture(ev.pointerId); } catch (e) {}
-    drag = {li: li, g: g, id: li.getAttribute("data-id"), from: [].indexOf.call(list.children, li), pid: ev.pointerId, y: ev.clientY};
+    var rows = [].slice.call(list.children), nO = items.filter(function (x) { return !x.done; }).length;
+    drag = {li: li, g: g, id: li.getAttribute("data-id"), from: rows.indexOf(li), to: rows.indexOf(li), pid: ev.pointerId, y: ev.clientY, rows: rows, nO: nO, sp: scrollPar(), dy: 0,
+      r: rows.map(function (r) { var b = r.getBoundingClientRect(); return {top: b.top, h: b.height}; })};
+    drag.s0 = scrollY0();
     li.classList.add("td-drag");
+    rows.forEach(function (r) { if (r !== li) r.style.transition = "transform .2s cubic-bezier(.3,.8,.3,1)"; });
+    li.style.transition = "none";
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
   });
-  function scrollPar() { var n = list; while (n && n !== document.body) { if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; n = n.parentElement; } return null; }
+  function place() {
+    var d = drag; if (!d) return;
+    var dy = d.dy + (scrollY0() - d.s0), f = d.from, hf = d.r[f].h, c = d.r[f].top + hf / 2 + dy, t = f;
+    for (var i = f + 1; i < d.nO; i++) if (c > d.r[i].top + d.r[i].h / 2) t = i;
+    for (var k = f - 1; k >= 0; k--) if (c < d.r[k].top + d.r[k].h / 2) t = k;
+    d.to = t;
+    d.rows.forEach(function (r, n) {
+      if (n === f) return;
+      var sh = 0;
+      if (n > f && n <= t) sh = -hf; else if (n < f && n >= t) sh = hf;
+      r.style.transform = sh ? "translateY(" + sh + "px)" : "";
+    });
+    var lo = d.r[0].top - d.r[f].top, hi = d.r[d.nO - 1].top + d.r[d.nO - 1].h - d.r[f].top - hf;
+    d.li.style.transform = "translateY(" + Math.max(lo - 8, Math.min(hi + 8, dy)) + "px) scale(1.02)";
+  }
   list.addEventListener("pointermove", function (ev) {
     if (!drag || ev.pointerId !== drag.pid) return;
     ev.preventDefault();
-    var y = ev.clientY, rows = [].slice.call(list.children), before = null;
-    for (var i = 0; i < rows.length; i++) {
-      if (rows[i] === drag.li) continue;
-      var r = rows[i].getBoundingClientRect();
-      if (y < r.top + r.height / 2) { before = rows[i]; break; }
-    }
-    if (before !== drag.li.nextSibling || (!before && drag.li !== list.lastElementChild)) list.insertBefore(drag.li, before);
-    var vh = window.innerHeight, sp = scrollPar();
-    if (y < 70) (sp || window).scrollBy(0, -12); else if (y > vh - 110) (sp || window).scrollBy(0, 12);
+    drag.cy = ev.clientY; drag.dy = ev.clientY - drag.y; place();
+    var vh = window.innerHeight, y = ev.clientY;
+    drag.auto = y < 70 ? -12 : (y > vh - 110 ? 12 : 0);
+    if (drag.auto && !drag.raf) { var step = function () { if (!drag || !drag.auto) { if (drag) drag.raf = 0; return; } (drag.sp || window).scrollBy(0, drag.auto); place(); drag.raf = requestAnimationFrame(step); }; drag.raf = requestAnimationFrame(step); }
   });
   function endDrag(ev) {
     if (!drag || (ev && ev.pointerId !== drag.pid)) return;
-    var d = drag; drag = null; d.li.classList.remove("td-drag");
-    var to = [].indexOf.call(list.children, d.li), nO = items.filter(function (x) { return !x.done; }).length;
-    if (to > nO - 1) to = nO - 1;
-    if (to === d.from) { render(); return; }
-    var it = items.splice(d.from, 1)[0]; items.splice(to, 0, it);
-    var prev = items[to - 1], next = items[to + 1], pos;
-    if (prev && next) pos = (prev.pos + next.pos) / 2;
-    else if (prev) pos = prev.pos + 65536;
-    else if (next) pos = next.pos / 2;
-    else pos = 65536;
-    it.pos = pos; save(); render();
-    ops++;
-    F().post({action: "todoMove", id: it.id, pos: pos}, 30000).then(function (j) {
-      ops--; if (j && j.card && typeof j.card.pos === "number") { it.pos = j.card.pos; save(); }
-    }, function (e) { ops--; fail(e, "Sortieren"); load(); });
+    var d = drag; d.auto = 0; if (d.raf) cancelAnimationFrame(d.raf);
+    var f = d.from, t = d.to, off = 0;
+    if (t > f) for (var a = f + 1; a <= t; a++) off += d.r[a].h; else if (t < f) for (var b = t; b < f; b++) off -= d.r[b].h;
+    d.li.style.transition = "transform .2s cubic-bezier(.3,.8,.3,1), box-shadow .2s ease";
+    d.li.style.transform = "translateY(" + off + "px)";
+    d.li.classList.remove("td-drag");
+    setTimeout(function () {
+      drag = null;
+      d.rows.forEach(function (r) { r.style.transition = ""; r.style.transform = ""; });
+      if (t === f) { render(); return; }
+      var it = items.splice(f, 1)[0]; items.splice(t, 0, it);
+      var prev = items[t - 1], next = items[t + 1], pos;
+      if (prev && next) pos = (prev.pos + next.pos) / 2;
+      else if (prev) pos = prev.pos + 65536;
+      else if (next) pos = next.pos / 2;
+      else pos = 65536;
+      it.pos = pos; save(); render();
+      ops++;
+      F().post({action: "todoMove", id: it.id, pos: pos}, 30000).then(function (j) {
+        ops--; if (j && j.card && typeof j.card.pos === "number") { it.pos = j.card.pos; save(); }
+      }, function (e) { ops--; fail(e, "Sortieren"); load(); });
+    }, 210);
   }
   list.addEventListener("pointerup", endDrag);
   list.addEventListener("pointercancel", endDrag);
