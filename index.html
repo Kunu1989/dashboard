@@ -1370,7 +1370,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.57 &middot; vom 27.12.2026, 15:17 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.58 &middot; vom 27.12.2026, 15:27 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -1544,6 +1544,8 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
       var first = !synced; synced = true;
       var qz = docs["settings/zitate"], nq = qz && Array.isArray(qz.quotes) ? qz.quotes.length : 0;
       window.__fdSync = {at: Date.now(), n: Object.keys(docs).length, q: nq, err: ""};
+      /* Zitate, die nur auf diesem Gerät liegen (Hochladen damals nicht durchgekommen), einmalig in die Ablage übernehmen */
+      try { var lq = rd("settings/zitate"); if (!nq && lq && Array.isArray(lq.quotes) && lq.quotes.length) post({action: "set", path: "settings/zitate", data: lq}).then(function () { window.__fdSync.pushed = lq.quotes.length; }, function () {}); } catch (e) {}
       (first ? Object.keys(subs) : changed).forEach(notify);
     }).catch(function (e) {
       window.__fdSync = {at: Date.now(), n: 0, q: 0, err: (e && e.message) || "unbekannt"};
