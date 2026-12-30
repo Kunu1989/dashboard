@@ -1392,7 +1392,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.63 &middot; vom 30.12.2026, 06:20 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.64 &middot; vom 30.12.2026, 10:58 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -4270,7 +4270,20 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
   document.addEventListener("scroll", function (e) { if (e.target && e.target.id === "woScroll") woOld = e.target.scrollTop; }, true);
   if (window.ResizeObserver) new ResizeObserver(function () { var h = $("kitaWoche").offsetHeight; if (!h) { woNeed = true; woTry = 0; } else woFit(); }).observe($("kitaWoche"));
   var moPastOpen = false;
+  /* Plan mit zu altem Jahr (z. B. Januar-Plan im Dezember als Vorjahr gelesen): Jahr um 1 erhöhen */
+  function monatFix(M) {
+    if (!M || !M.items || !M.items.length) return M;
+    var mx = M.items.reduce(function (a, x) { return x[0] > a ? x[0] : a; }, "");
+    var lim = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 120);
+    if (!mx || !parse(mx) || parse(mx) >= lim) return M;
+    var out = {};
+    for (var k in M) out[k] = M[k];
+    out.title = M.title ? String(M.title).replace(/\b(20\d\d)\b/, function (y) { return String(+y + 1); }) : M.title;
+    out.items = M.items.map(function (x) { return [String(+x[0].slice(0, 4) + 1) + x[0].slice(4), x[1]]; });
+    return out;
+  }
   function renderMonat(M) {
+    M = monatFix(M);
     var tk = ymd(today), up = [], past = [];
     if (M) M.items.forEach(function (x) {
       var d = parse(x[0]);
@@ -4284,9 +4297,9 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
 
   /* Neu hochgeladene Pläne lässt die Seite von Claude (Funktion „sample“) in Text umwandeln */
   var PROMPTS = {
-    plan: function () { return "Das Bild zeigt den Wochenplan einer Kita (deutsch). Lies ihn genau ab, ohne etwas zu erfinden. Antworte NUR mit JSON in dieser Form: {\"title\":\"16.11. bis 20.11.\",\"theme\":\"Wochenthema ohne das Wort Wochenthema\",\"mon\":\"JJJJ-MM-TT des Montags dieser Woche\",\"days\":[{\"n\":\"Montag\",\"am\":[\"Vormittagspunkt\"],\"pm\":[\"Nachmittagsangebot\"]}],\"note\":\"Schlusssatz unter der Tabelle oder leer\"}. Aufzählungsstriche weglassen. Fett gedruckte Punkte bekommen ein * direkt am Anfang. Nur Tage aufführen, die im Plan stehen. Ist das Jahr nicht erkennbar, gilt das Jahr " + today.getFullYear() + "."; },
-    speise: function () { return "Das Bild zeigt den Speiseplan einer Kita (deutsch) für eine Woche. Lies ihn genau ab, ohne etwas zu erfinden. Antworte NUR mit JSON in dieser Form: {\"days\":[{\"d\":\"JJJJ-MM-TT\",\"i\":[{\"t\":\"Gericht\"},{\"t\":\"Vegi-Frikassee (H,G,I) mit Reis\",\"v\":1}]}]}. Pro Tag ein Eintrag mit dem Datum aus der Tagesüberschrift. Jede Zeile mit einem Gericht ist ein Eintrag, die Allergenkürzel in Klammern bleiben unverändert. Zeilen, die mit 'Vegetarische Alternative:' beginnen, bekommen v:1, der Text 'Vegetarische Alternative:' selbst wird weggelassen. Feiertage oder Schließtage ohne Gericht (zum Beispiel WEIHNACHTEN oder FEIERTAG) werden ein Eintrag mit x:1. Hinweise am Ende des Blatts (Liefersituation, Allergenübersicht, Haftung) weglassen. Ist das Jahr nicht erkennbar, gilt das Jahr " + today.getFullYear() + "."; },
-    monat: function () { return "Das Bild zeigt den Monatsplan einer Kita (deutsch) mit Terminen. Lies ihn genau ab, ohne etwas zu erfinden. Antworte NUR mit JSON in dieser Form: {\"title\":\"November 2026\",\"items\":[[\"JJJJ-MM-TT\",\"Text des Termins\"]]}. Ist das Jahr nicht erkennbar, gilt das Jahr " + today.getFullYear() + "."; }
+    plan: function () { return "Das Bild zeigt den Wochenplan einer Kita (deutsch). Lies ihn genau ab, ohne etwas zu erfinden. Antworte NUR mit JSON in dieser Form: {\"title\":\"16.11. bis 20.11.\",\"theme\":\"Wochenthema ohne das Wort Wochenthema\",\"mon\":\"JJJJ-MM-TT des Montags dieser Woche\",\"days\":[{\"n\":\"Montag\",\"am\":[\"Vormittagspunkt\"],\"pm\":[\"Nachmittagsangebot\"]}],\"note\":\"Schlusssatz unter der Tabelle oder leer\"}. Aufzählungsstriche weglassen. Fett gedruckte Punkte bekommen ein * direkt am Anfang. Nur Tage aufführen, die im Plan stehen. Heute ist der " + ymd(today) + ". Ist das Jahr im Bild nicht erkennbar, wähle das Jahr so, dass das Datum möglichst nah an heute liegt (ein Plan für Januar oder den 4.1., der im Dezember hochgeladen wird, gehört also zum Folgejahr)."; },
+    speise: function () { return "Das Bild zeigt den Speiseplan einer Kita (deutsch) für eine Woche. Lies ihn genau ab, ohne etwas zu erfinden. Antworte NUR mit JSON in dieser Form: {\"days\":[{\"d\":\"JJJJ-MM-TT\",\"i\":[{\"t\":\"Gericht\"},{\"t\":\"Vegi-Frikassee (H,G,I) mit Reis\",\"v\":1}]}]}. Pro Tag ein Eintrag mit dem Datum aus der Tagesüberschrift. Jede Zeile mit einem Gericht ist ein Eintrag, die Allergenkürzel in Klammern bleiben unverändert. Zeilen, die mit 'Vegetarische Alternative:' beginnen, bekommen v:1, der Text 'Vegetarische Alternative:' selbst wird weggelassen. Feiertage oder Schließtage ohne Gericht (zum Beispiel WEIHNACHTEN oder FEIERTAG) werden ein Eintrag mit x:1. Hinweise am Ende des Blatts (Liefersituation, Allergenübersicht, Haftung) weglassen. Heute ist der " + ymd(today) + ". Ist das Jahr im Bild nicht erkennbar, wähle das Jahr so, dass das Datum möglichst nah an heute liegt (ein Plan für Januar oder den 4.1., der im Dezember hochgeladen wird, gehört also zum Folgejahr)."; },
+    monat: function () { return "Das Bild zeigt den Monatsplan einer Kita (deutsch) mit Terminen. Lies ihn genau ab, ohne etwas zu erfinden. Antworte NUR mit JSON in dieser Form: {\"title\":\"November 2026\",\"items\":[[\"JJJJ-MM-TT\",\"Text des Termins\"]]}. Heute ist der " + ymd(today) + ". Ist das Jahr im Bild nicht erkennbar, wähle das Jahr so, dass das Datum möglichst nah an heute liegt (ein Plan für Januar oder den 4.1., der im Dezember hochgeladen wird, gehört also zum Folgejahr)."; }
   };
   function convErr(e) {
     var c = e && e.code;
