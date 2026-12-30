@@ -1392,7 +1392,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.64 &middot; vom 30.12.2026, 10:58 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.65 &middot; vom 30.12.2026, 11:04 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -4282,6 +4282,20 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     out.items = M.items.map(function (x) { return [String(+x[0].slice(0, 4) + 1) + x[0].slice(4), x[1]]; });
     return out;
   }
+  /* „Wir feiern Geburtstag“ in Monats-/Wochenplan: Tage für den Eintrag im Kalender „Gemeinsame Zeit“ */
+  var gebDone = {}, gebT = 0;
+  window.__kitaGebDates = function () {
+    var GEB = /wir feiern geburtstag/i, o = {}, tk = ymd(today);
+    try { var M = monatFix(planData("monat")); if (M && M.items) M.items.forEach(function (x) { if (GEB.test(x[1])) o[x[0]] = 1; }); } catch (e) {}
+    try { var W = planData("plan"); if (W && W.days) W.days.forEach(function (d) { if (d && d.d && [].concat(d.am || [], d.pm || []).some(function (t) { return GEB.test(t); })) o[d.d] = 1; }); } catch (e) {}
+    return Object.keys(o).filter(function (k) { return k >= tk && !gebDone[k]; });
+  };
+  window.__kitaGebMark = function (k) {
+    gebDone[k] = 1;
+    var a = Object.keys(gebDone).sort().slice(-90);
+    try { if (kita.db) kita.db.doc("kita/geb").set({done: a.join(",")}); } catch (e) {}
+  };
+  function gebSoon() { clearTimeout(gebT); gebT = setTimeout(function () { if (window.__gebSync) window.__gebSync(); }, 4000); }
   function renderMonat(M) {
     M = monatFix(M);
     var tk = ymd(today), up = [], past = [];
@@ -4417,9 +4431,13 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
             if (!s.metadata.fromCache) { clearTimeout(timer); kita.stale = false; if (kita.msg === "") $("kitaStatus").textContent = ""; }
             kita.plans[k] = s.exists ? s.data() : null;
             kita.state = "ok";
-            kitaView();
+            kitaView(); gebSoon();
           }, function () { clearTimeout(timer); kita.state = "err"; kitaView(); });
         });
+        db.doc("kita/geb").onSnapshot(function (s) {
+          if (s && s.exists) String((s.data() || {}).done || "").split(",").forEach(function (k) { if (k) gebDone[k] = 1; });
+          gebSoon();
+        }, function () {});
         db.doc("kita/tage").onSnapshot(function (s) {
           var w = []; try { w = s.exists && s.data().days ? JSON.parse(s.data().days) : []; } catch (e) {}
           kita.tage = (Array.isArray(w) ? w : []).filter(function (d) { return d && isoOk(d.d) && typeof d.n === "string" && Array.isArray(d.am) && Array.isArray(d.pm); }).map(function (d) {
@@ -4608,6 +4626,22 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     evt: "740764010796f809aa5c562c90c15451b3811298bdfa8ecef251c16fc6f225eb@group.calendar.google.com",
     hol: "de.german#holiday@group.v.calendar.google.com"
   };
+  /* Kita-Geburtstage (aus Monats-/Wochenplan) als Ganztagstermin „🎂 Kita Geburtstag“ in „Gemeinsame Zeit“; das Script legt keinen doppelten an */
+  var gebBusy = false;
+  window.__gebSync = function () {
+    if (gebBusy || !window.__kitaGebDates || !window.__fd || !window.__fd.cfg || !window.__fd.cfg().calUrl) return;
+    var todo; try { todo = window.__kitaGebDates(); } catch (e) { return; }
+    if (!todo.length) return;
+    gebBusy = true;
+    (function next(i) {
+      if (i >= todo.length) { gebBusy = false; return; }
+      window.__fd.post({action: "addEvent", calId: CAL_IDS.fam, date: todo[i], title: "\uD83C\uDF82 Kita Geburtstag"}, 30000).then(function (r) {
+        if (r && r.ok) window.__kitaGebMark(todo[i]);
+        next(i + 1);
+      }, function () { gebBusy = false; });
+    })(0);
+  };
+  setInterval(function () { if (!document.hidden && window.__gebSync) window.__gebSync(); }, 10 * 60 * 1000);
   var GCAL = "Google Calendar", LIVE_EVERY = 5 * 60 * 1000;
   var liveAtMs = 0, liveDone = false, mcp = null, liveOk = false, liveBusy = false, lastLiveAt = 0, liveAsked = false, liveBlocked = false;
   var BERLIN = new Intl.DateTimeFormat("de-DE", {timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
