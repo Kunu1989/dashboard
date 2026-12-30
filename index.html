@@ -1392,7 +1392,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.65 &middot; vom 30.12.2026, 11:04 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.66 &middot; vom 30.12.2026, 21:12 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -4924,7 +4924,7 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
 
   /* ---------- Bilder: lokaler Ordner und Diashow ---------- */
   (function () {
-    var SETS = {familie: "Familie", bahn: "Bahn"}, MAXN = 400, MAXPX = 1920, SEC = 10, SECS = [5, 10, 15, 20, 30, 60];
+    var SETS = {familie: "Familie", bahn: "Bahn"}, MAXN = 600, MAXPX = 1920, SEC = 10, SECS = [5, 10, 15, 20, 30, 60];
     try { var sv = Number(localStorage.getItem("bilderSek")); if (SECS.indexOf(sv) >= 0) SEC = sv; } catch (e) {}
     var S = {familie: null, bahn: null}, memOnly = false, dbp = null, busyImp = false;
     function idb() {
