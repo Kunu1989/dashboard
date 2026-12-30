@@ -448,7 +448,7 @@ html { overscroll-behavior-y: contain; }
 .cd-l1 b { color: var(--accent); font-weight: 800; font-size: 1.25em; }
 .cd-l2 { margin-top: 2px; font-size: 15px; color: var(--muted); }
 .cd-l2 span { white-space: nowrap; }
-@media (max-width: 900px) { .cd-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin: 0 0 10px; } .cd-card { padding: 10px 12px; } .cd-l1 { font-size: 15px; } .cd-l1 b { display: block; font-size: 26px; line-height: 1.1; } .cd-l2 { font-size: 12px; } }
+@media (max-width: 900px) { .cd-row { grid-template-columns: minmax(0, 1fr); } .cd-l1 { font-size: 22px; } }
 html.ss .cd-row { display: none !important; }
 .ie-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 6px 0; }
 .ie-l { flex: 0 0 96px; font-weight: 700; }
@@ -1365,6 +1365,10 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     <div class="ad-col">
+<section class="card" aria-labelledby="adTfs">
+      <div class="card-head"><h2 id="adTfs">Vollbild</h2></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px"><button type="button" class="fsbtn" id="fsBtn">Vollbild</button><span id="fsHint" class="muted" style="font-size:13px" hidden></span></div>
+    </section>
 <section class="card" aria-labelledby="adT1">
       <div class="card-head"><h2 id="adT1">Zeiten</h2></div>
       <div class="ad-rows">
@@ -1383,7 +1387,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.60 &middot; vom 30.12.2026, 06:03 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.61 &middot; vom 30.12.2026, 06:10 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -1452,8 +1456,6 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
       <span id="wxNote" class="muted" style="font-size:12px"></span>
       <button type="button" class="fsbtn" id="wxBtn" hidden>AccuWeather erlauben</button>
       <span id="colHint" class="muted" style="font-size:12px"></span>
-      <span id="fsHint" hidden></span>
-      <button type="button" class="fsbtn" id="fsBtn">Vollbild</button>
     </div>
   </div>
 
@@ -3927,15 +3929,12 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
       if (k === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     if (t !== "kita") menuSel = null;
-    var fsb = document.getElementById("fsBtn"), fsh = document.getElementById("fsHint");
-    if (fsb) fsb.classList.toggle("tabhide", t !== "uebersicht");
-    if (fsh) fsh.classList.toggle("tabhide", t !== "uebersicht");
     if (t === "wetter" && wbView !== "h") { wbView = "h"; try { renderWeather(); } catch (e) {} }
     if (t === "kita" && typeof kita !== "undefined" && kita && kita.kind !== "plan" && !busy) { kita.kind = "plan"; try { setMsg(""); kitaView(); } catch (e) {} }
     var lg = document.getElementById("legend"), slot = document.getElementById("legSlot"), bar = document.querySelector(".bottombar");
     if (t === "kalender" && lg.parentNode !== slot) slot.appendChild(lg);
     else if (t !== "kalender" && lg.parentNode !== bar) bar.insertBefore(lg, bar.firstChild);
-    lg.hidden = !(t === "uebersicht" || t === "kalender");
+    lg.hidden = t !== "kalender";
     document.getElementById("legend").className = "legend" + (t === "uebersicht" ? " ro" : "");
     drawAll();
     window.scrollTo(0, 0);
@@ -5764,9 +5763,6 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
       b.textContent = ""; r.parts.forEach(function (t, i) { var sp = document.createElement("span"); sp.textContent = t + (i < 2 ? "," : ""); b.appendChild(sp); if (i < 2) b.appendChild(document.createTextNode(" ")); });
     });
   }
-  var row = document.getElementById("cdRow"), row2 = document.querySelector("#p-uebersicht .row2"), mq = window.matchMedia("(max-width: 900px)");
-  function place() { if (!row || !row2) return; if (mq.matches) row2.parentNode.insertBefore(row, row2); else row2.parentNode.insertBefore(row, row2.nextSibling); }
-  place(); if (mq.addEventListener) mq.addEventListener("change", place); else if (mq.addListener) mq.addListener(place);
   render(); setInterval(render, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
 })();
