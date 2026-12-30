@@ -441,6 +441,15 @@ html { overscroll-behavior-y: contain; }
 .panel .row2 { grid-auto-flow: column; grid-template-rows: auto auto; align-items: stretch; }
 .panel .row2 > .col { display: contents; }
 @media (max-width: 900px) { .panel .row2 { grid-auto-flow: row; grid-template-rows: none; } }
+/* Übersicht: zwei Zähler (Zusammen seit / Verheiratet seit), Breite wie die Kacheln darüber */
+.cd-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
+.cd-card { padding: 14px 20px; }
+.cd-l1 { font-size: 24px; font-weight: 700; line-height: 1.25; }
+.cd-l1 b { color: var(--accent); font-weight: 800; font-size: 1.25em; }
+.cd-l2 { margin-top: 2px; font-size: 15px; color: var(--muted); }
+.cd-l2 span { white-space: nowrap; }
+@media (max-width: 900px) { .cd-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin: 0 0 10px; } .cd-card { padding: 10px 12px; } .cd-l1 { font-size: 15px; } .cd-l1 b { display: block; font-size: 26px; line-height: 1.1; } .cd-l2 { font-size: 12px; } }
+html.ss .cd-row { display: none !important; }
 .ie-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 6px 0; }
 .ie-l { flex: 0 0 96px; font-weight: 700; }
 /* Einkauf */
@@ -1266,6 +1275,10 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </section>
     </div>
   </div>
+  <div class="cd-row" id="cdRow">
+    <section class="card cd-card" aria-label="Zusammen seit"><div class="cd-l1">Zusammen seit <b id="cdD1"></b></div><div class="cd-l2" id="cdY1"></div></section>
+    <section class="card cd-card" aria-label="Verheiratet seit"><div class="cd-l1">Verheiratet seit <b id="cdD2"></b></div><div class="cd-l2" id="cdY2"></div></section>
+  </div>
 
   </div>
 
@@ -1370,7 +1383,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.59 &middot; vom 27.12.2026, 15:33 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.60 &middot; vom 30.12.2026, 06:03 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -1434,7 +1447,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
   <div class="bottombar">
     <div class="legend" id="legend" aria-label="Kalenderfarben"></div>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px">
-      <span id="liveNote" class="muted" style="font-size:12px"></span>
+      <span id="liveNote" class="muted" style="font-size:12px" hidden></span>
       <button type="button" class="fsbtn" id="liveBtn" hidden>Google Kalender erlauben</button>
       <span id="wxNote" class="muted" style="font-size:12px"></span>
       <button type="button" class="fsbtn" id="wxBtn" hidden>AccuWeather erlauben</button>
@@ -5730,5 +5743,32 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && visible()) load(); });
 })();
 
+
+/* ---------- Zähler: Zusammen seit / Verheiratet seit ---------- */
+(function () {
+  var CD = [{d: "cdD1", y: "cdY1", from: [2019, 6, 28]}, {d: "cdD2", y: "cdY2", from: [2021, 8, 13]}];
+  function pl(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function calc(f) {
+    var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate();
+    var days = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(f[0], f[1] - 1, f[2])) / 86400000);
+    var yy = y - f[0], mm = m - f[1], dd = d - f[2];
+    if (dd < 0) { mm--; dd += new Date(y, m - 1, 0).getDate(); }
+    if (mm < 0) { yy--; mm += 12; }
+    return {days: days, parts: [pl(yy, "Jahr", "Jahre"), pl(mm, "Monat", "Monate"), pl(dd, "Tag", "Tage")]};
+  }
+  function render() {
+    CD.forEach(function (c) {
+      var r = calc(c.from), a = document.getElementById(c.d), b = document.getElementById(c.y);
+      if (!a || !b) return;
+      a.textContent = r.days.toLocaleString("de-DE") + (r.days === 1 ? " Tag" : " Tagen");
+      b.textContent = ""; r.parts.forEach(function (t, i) { var sp = document.createElement("span"); sp.textContent = t + (i < 2 ? "," : ""); b.appendChild(sp); if (i < 2) b.appendChild(document.createTextNode(" ")); });
+    });
+  }
+  var row = document.getElementById("cdRow"), row2 = document.querySelector("#p-uebersicht .row2"), mq = window.matchMedia("(max-width: 900px)");
+  function place() { if (!row || !row2) return; if (mq.matches) row2.parentNode.insertBefore(row, row2); else row2.parentNode.insertBefore(row, row2.nextSibling); }
+  place(); if (mq.addEventListener) mq.addEventListener("change", place); else if (mq.addListener) mq.addListener(place);
+  render(); setInterval(render, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+})();
 </script>
 </body></html>
