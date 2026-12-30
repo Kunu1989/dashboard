@@ -448,8 +448,12 @@ html { overscroll-behavior-y: contain; }
 .cd-l1 b { color: var(--accent); font-weight: 800; font-size: 1.25em; }
 .cd-l2 { margin-top: 2px; font-size: 15px; color: var(--muted); }
 .cd-l2 span { white-space: nowrap; }
-@media (max-width: 900px) { .cd-row { grid-template-columns: minmax(0, 1fr); } .cd-l1 { font-size: 22px; } }
+@media (max-width: 900px) { .cd-row { grid-template-columns: minmax(0, 1fr); } .cd-l1 { font-size: 22px; } .cd-l1 b { display: block; } }
 html.ss .cd-row { display: none !important; }
+#ssCd { display: none; padding: 28px 36px; white-space: nowrap; }
+html.ss #p-uebersicht #ssCd.ss-cur, html.ss #p-uebersicht #ssCd.ss-out { width: max-content; }
+html.ss #ssCd .cd-l1 { font-size: 40px; } html.ss #ssCd .cd-l1 b { display: inline; font-size: 1.25em; } html.ss #ssCd .cd-l2 { font-size: 22px; margin-top: 4px; }
+.ss-cdb + .ss-cdb { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
 .ie-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 6px 0; }
 .ie-l { flex: 0 0 96px; font-weight: 700; }
 /* Einkauf */
@@ -1254,6 +1258,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </section>
     <section class="card" id="ssClock" hidden aria-label="Datum und Uhrzeit"><div class="ssc-d" id="ssClkD"></div><div class="ssc-t" id="ssClkT"></div><div class="ssc-h" id="ssClkH"></div></section>
     <section class="card" id="ssPhoto" hidden aria-hidden="true"><img id="ssPhotoI" alt=""></section>
+    <section class="card" id="ssCd" aria-label="Zähler"><div class="ss-cdb"><div class="cd-l1">Zusammen seit <b id="ssD1"></b></div><div class="cd-l2" id="ssY1"></div></div><div class="ss-cdb"><div class="cd-l1">Verheiratet seit <b id="ssD2"></b></div><div class="cd-l2" id="ssY2"></div></div></section>
     <section class="card" id="ssKita" hidden aria-labelledby="ssKitaT"><div class="card-head"><h2 id="ssKitaT">Kita</h2></div><div id="ssKitaB"></div></section>
     <section class="card" id="sbCard" aria-labelledby="sbTitle">
       <div class="card-head"><h2 id="sbTitle">S-Bahn Richtung Hbf</h2><span class="muted" style="font-size:13px">ab Nür-Dutzendteich</span><span class="stamp" id="sbStamp"></span></div>
@@ -1348,6 +1353,10 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
       <div id="adBakStatus" class="kita-status" role="status"></div>
       <p id="adQInfo" hidden></p><button type="button" id="adQReset" hidden style="display:none"></button>
     </section>
+<section class="card" aria-labelledby="adTfs">
+      <div class="card-head"><h2 id="adTfs">Vollbild</h2></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px"><button type="button" class="fsbtn" id="fsBtn">Vollbild</button><span id="fsHint" class="muted" style="font-size:13px" hidden></span></div>
+    </section>
 <details class="card ad-fold" aria-labelledby="adTd">
       <summary class="card-head"><h2 id="adTd">Dokumentation</h2><span class="ad-chev" aria-hidden="true"></span></summary>
       <p class="ad-note">Das ausführliche Handbuch mit Inhaltsverzeichnis: Bedienung, Einstellungen, Vorlesen, Technik und Fehlersuche.</p>
@@ -1365,10 +1374,6 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     <div class="ad-col">
-<section class="card" aria-labelledby="adTfs">
-      <div class="card-head"><h2 id="adTfs">Vollbild</h2></div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px"><button type="button" class="fsbtn" id="fsBtn">Vollbild</button><span id="fsHint" class="muted" style="font-size:13px" hidden></span></div>
-    </section>
 <section class="card" aria-labelledby="adT1">
       <div class="card-head"><h2 id="adT1">Zeiten</h2></div>
       <div class="ad-rows">
@@ -1387,7 +1392,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.61 &middot; vom 30.12.2026, 06:10 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.62 &middot; vom 30.12.2026, 06:16 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3999,6 +4004,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     ssClock(); $("ssClock").hidden = false;
     var l = [$("ssClock"), $("twoDays").closest(".card"), $("weather").closest(".card"), document.querySelector("#p-uebersicht .card.quote")];
     var k = ssKitaHtml(); $("ssKita").hidden = !k; if (k) { $("ssKitaB").innerHTML = k; l.push($("ssKita")); }
+    l.push($("ssCd"));
     if (ssPhotoOk) l.push($("ssPhoto"));
     return l.filter(Boolean);
   }
@@ -5760,7 +5766,9 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
       var r = calc(c.from), a = document.getElementById(c.d), b = document.getElementById(c.y);
       if (!a || !b) return;
       a.textContent = r.days.toLocaleString("de-DE") + (r.days === 1 ? " Tag" : " Tagen");
+      var sd = document.getElementById("ssD" + c.d.slice(-1)), sy = document.getElementById("ssY" + c.d.slice(-1));
       b.textContent = ""; r.parts.forEach(function (t, i) { var sp = document.createElement("span"); sp.textContent = t + (i < 2 ? "," : ""); b.appendChild(sp); if (i < 2) b.appendChild(document.createTextNode(" ")); });
+      if (sd) sd.textContent = a.textContent; if (sy) sy.textContent = r.parts.join(", ");
     });
   }
   render(); setInterval(render, 60000);
