@@ -845,6 +845,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .dcol .dhead span { font-size: 13px; color: var(--muted); }
 .evd { font-size: 15px; line-height: 1.3; border-radius: 8px; padding: 6px 9px; overflow-wrap: anywhere; min-width: 0; }
 .evd.gap { margin-top: 8px; }
+/* Termine mit "!" am Titelende: alle 3,5 s kurz wackeln */
+.evd.wackel { animation: evWackel 3.5s infinite; }
+.evd.timed.wackel { background: rgba(239, 159, 39, 0.22); }
+@keyframes evWackel { 0%, 75%, 100% { transform: none; } 79% { transform: translateX(-5px) rotate(-1deg); } 83% { transform: translateX(5px) rotate(1deg); } 87% { transform: translateX(-4px); } 91% { transform: translateX(3px); } 95% { transform: translateX(-1px); } }
 .evd .loc { display: block; font-size: 13px; opacity: 0.85; }
 .evd.timed { padding: 4px 2px; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; align-items: start; }
 .evd.timed .tm { color: var(--muted); font-size: 14px; font-weight: 600; padding-top: 1px; }
@@ -1392,7 +1396,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.66 &middot; vom 30.12.2026, 21:12 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.67 &middot; vom 31.12.2026, 10:58 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3494,7 +3498,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
   function evKey(e) { return e.cal + "|" + (LIVE[e.cal] ? LIVE[e.cal].indexOf(e) : -1); }
   function evAttr(e) { return ' data-ev="' + esc(evKey(e)) + '" role="button" tabindex="0"'; }
   function evDetail(e, gap) {
-    var col = colOf(e), g = gap ? " gap" : "";
+    var col = colOf(e), g = (gap ? " gap" : "") + (e.mark ? " wackel" : "");
     if (!e.t) return '<div class="evd' + g + '"' + evAttr(e) + ' title="' + esc(tipOf(e)) + '" style="background:' + col + ';color:' + textOn(col) + '">' + esc(e.title) + '</div>';
     return '<div class="evd timed' + g + '"' + evAttr(e) + ' title="' + esc(tipOf(e)) + '"><span class="tm num">' + esc(e.t) + '</span><span><i class="dot" style="background:' + col + '"></i>' + esc(e.title) + '</span></div>';
   }
@@ -4635,7 +4639,7 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     gebBusy = true;
     (function next(i) {
       if (i >= todo.length) { gebBusy = false; return; }
-      window.__fd.post({action: "addEvent", calId: CAL_IDS.fam, date: todo[i], title: "\uD83C\uDF82 Kita Geburtstag"}, 30000).then(function (r) {
+      window.__fd.post({action: "addEvent", calId: CAL_IDS.fam, date: todo[i], title: "\uD83C\uDF82 Kita Geburtstag !"}, 30000).then(function (r) {
         if (r && r.ok) window.__kitaGebMark(todo[i]);
         next(i + 1);
       }, function () { gebBusy = false; });
@@ -4654,7 +4658,11 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     var out = [];
     (Array.isArray(items) ? items : []).forEach(function (it) {
       if (!it || it.status === "cancelled" || !it.start) return;
-      var title = String(it.summary || "").trim() || "(ohne Titel)", e = {cal: cal, title: title.slice(0, 200)};
+      var title = String(it.summary || "").trim(), mark = /!$/.test(title);
+      if (mark) title = title.replace(/[\s!]+$/, "");
+      title = title || "(ohne Titel)";
+      var e = {cal: cal, title: title.slice(0, 200)};
+      if (mark) e.mark = true;
       if (it.location) e.loc = String(it.location).replace(/\s+/g, " ").slice(0, 300);
       if (it.id) e.id = String(it.id);
       if (it.recurring) e.rec = true;
