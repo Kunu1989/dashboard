@@ -866,6 +866,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .dcol.today .dhead strong { color: var(--accent); }
 .dcol .dhead span { font-size: 13px; color: var(--muted); }
 .evd { font-size: 15px; line-height: 1.3; border-radius: 8px; padding: 6px 9px; overflow-wrap: anywhere; min-width: 0; }
+.konfetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.konfetti i { position: absolute; top: -14px; width: 6px; height: 10px; opacity: 0.85; animation: konfettiFall 4s linear infinite; }
+@keyframes konfettiFall { from { top: -14px; transform: rotate(0deg); } to { top: 100%; transform: rotate(540deg); } }
+.dcol { position: relative; }
 .evd.gap { margin-top: 8px; }
 /* Termine mit "!" am Titelende: alle 3,5 s kurz wackeln */
 .evd.wackel { animation: evWackel 3.5s infinite; }
@@ -1418,7 +1422,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.74 &middot; vom 31.12.2026, 20:52 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.75 &middot; vom 31.12.2026, 21:32 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3524,12 +3528,19 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     if (!e.t) return '<div class="evd' + g + '"' + evAttr(e) + ' title="' + esc(tipOf(e)) + '" style="background:' + col + ';color:' + textOn(col) + '">' + esc(e.title) + '</div>';
     return '<div class="evd timed' + g + '"' + evAttr(e) + ' title="' + esc(tipOf(e)) + '"><span class="tm num">' + esc(e.t) + '</span><span><i class="dot" style="background:' + col + '"></i>' + esc(e.title) + '</span></div>';
   }
+  /* Konfetti in der Spalte "Heute" an Geburtstagen */
+  function konfetti() {
+    var col = ["#D4537E", "#378ADD", "#EF9F27", "#1D9E75", "#7F77DD"], h = "";
+    for (var k = 0; k < 18; k++) h += '<i style="left:' + ((k * 37 + 5) % 97) + '%;background:' + col[k % 5] + ';animation-delay:-' + ((k * 0.73) % 4).toFixed(2) + 's"></i>';
+    return '<div class="konfetti" aria-hidden="true">' + h + '</div>';
+  }
   function renderTwoDays() {
     var html = "";
     [0, 1].forEach(function (i) {
       var day = addDays(today, i), evs = eventsOn(day, true), prev = null;
       html += '<div class="dcol' + (i === 0 ? " today" : "") + '"><div class="dhead"><strong>' + (i === 0 ? "Heute" : "Morgen") + '</strong><span>' + esc(fWdLong(day) + ", " + fDay(day)) + '</span></div>' +
-        (evs.length ? evs.map(function (e) { var h = evDetail(e, prev !== null && prev !== e.cal); prev = e.cal; return h; }).join("") : '<span class="none">Keine Termine</span>') + '</div>';
+        (evs.length ? evs.map(function (e) { var h = evDetail(e, prev !== null && prev !== e.cal); prev = e.cal; return h; }).join("") : '<span class="none">Keine Termine</span>') +
+        (i === 0 && evs.some(function (e) { return e.cal === "bday"; }) ? konfetti() : "") + '</div>';
     });
     document.getElementById("twoDays").innerHTML = html;
   }
