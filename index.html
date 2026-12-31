@@ -451,7 +451,7 @@ html { overscroll-behavior-y: contain; }
 .cd-roll { display: inline-block; height: 1.25em; line-height: 1.25em; overflow: hidden; vertical-align: bottom; }
 .cd-roll > span { display: block; animation: cdRoll 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .cd-roll i { display: block; font-style: normal; }
-@keyframes cdRoll { from { transform: translateY(0); } to { transform: translateY(-11.25em); } }
+@keyframes cdRoll { from { transform: translateY(0); } to { transform: translateY(-12.5em); } }
 .cd-l1 { font-size: 24px; font-weight: 700; line-height: 1.25; }
 .cd-l1 b { color: var(--accent); font-weight: 800; font-size: 1.25em; }
 .cd-l2 { margin-top: 2px; font-size: 15px; color: var(--muted); }
@@ -1406,7 +1406,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.70 &middot; vom 31.12.2026, 12:01 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.71 &middot; vom 31.12.2026, 20:25 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -5831,10 +5831,11 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     CD.forEach(function (c) {
       var r = calc(c.from), a = document.getElementById(c.d), b = document.getElementById(c.y);
       if (!a || !b) return;
-      a.textContent = r.days.toLocaleString("de-DE") + (r.days === 1 ? " Tag" : " Tagen");
+      var v = r.days.toLocaleString("de-DE") + (r.days === 1 ? " Tag" : " Tagen");
+      if (a.getAttribute("data-v") !== v) { a.setAttribute("data-v", v); a.textContent = v; } /* laufende Animation nicht ueberschreiben */
       var sd = document.getElementById("ssD" + c.d.slice(-1)), sy = document.getElementById("ssY" + c.d.slice(-1));
       b.textContent = ""; r.parts.forEach(function (t, i) { var sp = document.createElement("span"); sp.textContent = t + (i < 2 ? "," : ""); b.appendChild(sp); if (i < 2) b.appendChild(document.createTextNode(" ")); });
-      if (sd) sd.textContent = a.textContent; if (sy) sy.textContent = r.parts.join(", ");
+      if (sd && sd.getAttribute("data-v") !== v) { sd.setAttribute("data-v", v); sd.textContent = v; } if (sy) sy.textContent = r.parts.join(", ");
     });
   }
   render(); setInterval(render, 60000);
@@ -5847,19 +5848,19 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     render(); clearTimeout(timer);
     ids.forEach(function (id) {
       var el = document.getElementById(id); if (!el) return;
-      var txt = el.textContent, n = 0; el.textContent = "";
+      var txt = el.getAttribute("data-v") || "", n = 0; el.textContent = "";
       txt.split("").forEach(function (ch) {
         if (!/\d/.test(ch)) { el.appendChild(document.createTextNode(ch)); return; }
         var box = document.createElement("span"), strip = document.createElement("span");
         box.className = "cd-roll"; strip.style.animationDelay = (wait + n++ * 0.12) + "s";
-        for (var k = 9; k >= 0; k--) { var i = document.createElement("i"); i.textContent = String((Number(ch) - k + 10) % 10); strip.appendChild(i); }
+        for (var k = 10; k >= 0; k--) { var i = document.createElement("i"); i.textContent = String((Number(ch) - k + 20) % 10); /* Anfang und Ende = richtige Ziffer */ strip.appendChild(i); }
         box.appendChild(strip); el.appendChild(box);
       });
     });
-    timer = setTimeout(render, 2400 + wait * 1000);
+    timer = setTimeout(function () { ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = el.getAttribute("data-v"); }); }, 2400 + wait * 1000);
   }
-  function rollRow() { roll(["cdD1", "cdD2"], 0); }
-  window.__cdRollSS = function () { roll(["ssD1", "ssD2"], 1.2); };
+  function rollRow() { roll(["cdD1", "cdD2"], 2); }
+  window.__cdRollSS = function () { roll(["ssD1", "ssD2"], 2); };
   var row = document.getElementById("cdRow"), ssCard = document.getElementById("ssCd");
   if (row) {
     Array.prototype.slice.call(row.querySelectorAll(".cd-card")).concat(ssCard ? [ssCard] : []).forEach(function (card) {
