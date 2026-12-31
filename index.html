@@ -443,7 +443,14 @@ html { overscroll-behavior-y: contain; }
 @media (max-width: 900px) { .panel .row2 { grid-auto-flow: row; grid-template-rows: none; } }
 /* Übersicht: zwei Zähler (Zusammen seit / Verheiratet seit), Breite wie die Kacheln darüber */
 .cd-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
-.cd-card { padding: 14px 20px; }
+.cd-card { padding: 14px 20px; position: relative; overflow: hidden; isolation: isolate; }
+/* Zaehler: aufsteigende Herzen und einrollende Ziffern */
+.cd-h { position: absolute; z-index: -1; bottom: -20px; font-size: 16px; line-height: 1; color: #E24B4A; opacity: 0; pointer-events: none; animation: cdHerz 4s linear infinite; }
+@keyframes cdHerz { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 0.7; } 100% { transform: translateY(-120px); opacity: 0; } }
+.cd-roll { display: inline-block; height: 1.25em; line-height: 1.25em; overflow: hidden; vertical-align: bottom; }
+.cd-roll > span { display: block; animation: cdRoll 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.cd-roll i { display: block; font-style: normal; }
+@keyframes cdRoll { from { transform: translateY(0); } to { transform: translateY(-11.25em); } }
 .cd-l1 { font-size: 24px; font-weight: 700; line-height: 1.25; }
 .cd-l1 b { color: var(--accent); font-weight: 800; font-size: 1.25em; }
 .cd-l2 { margin-top: 2px; font-size: 15px; color: var(--muted); }
@@ -1396,7 +1403,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.67 &middot; vom 31.12.2026, 10:58 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.68 &middot; vom 31.12.2026, 11:46 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -5828,6 +5835,36 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
   }
   render(); setInterval(render, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+
+  /* Ziffern rollen ein, sobald die Kacheln sichtbar werden (Reiter, Scrollen, Ende Bildschirmschoner) */
+  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, timer = 0;
+  function roll() {
+    if (calm) return;
+    render(); clearTimeout(timer);
+    CD.forEach(function (c) {
+      var el = document.getElementById(c.d); if (!el) return;
+      var txt = el.textContent, n = 0; el.textContent = "";
+      txt.split("").forEach(function (ch) {
+        if (!/\d/.test(ch)) { el.appendChild(document.createTextNode(ch)); return; }
+        var box = document.createElement("span"), strip = document.createElement("span");
+        box.className = "cd-roll"; strip.style.animationDelay = (n++ * 0.12) + "s";
+        for (var k = 9; k >= 0; k--) { var i = document.createElement("i"); i.textContent = String((Number(ch) - k + 10) % 10); strip.appendChild(i); }
+        box.appendChild(strip); el.appendChild(box);
+      });
+    });
+    timer = setTimeout(render, 2400);
+  }
+  var row = document.getElementById("cdRow");
+  if (row) {
+    Array.prototype.forEach.call(row.querySelectorAll(".cd-card"), function (card) {
+      [[6, 0], [17, 1.3], [80, 0.6], [91, 2.2]].forEach(function (h) {
+        var s = document.createElement("span"); s.className = "cd-h"; s.setAttribute("aria-hidden", "true");
+        s.textContent = "\u2665\uFE0E"; s.style.left = h[0] + "%"; s.style.animationDelay = h[1] + "s"; card.appendChild(s);
+      });
+    });
+    if (window.IntersectionObserver) new IntersectionObserver(function (en) { if (en[en.length - 1].isIntersecting) roll(); }, {threshold: 0.3}).observe(row);
+    else roll();
+  }
 })();
 </script>
 </body></html>
