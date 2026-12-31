@@ -451,7 +451,7 @@ html { overscroll-behavior-y: contain; }
 .cd-roll { display: inline-block; height: 1.25em; line-height: 1.25em; overflow: hidden; vertical-align: bottom; }
 .cd-roll > span { display: block; animation: cdRoll 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .cd-roll i { display: block; font-style: normal; }
-@keyframes cdRoll { from { transform: translateY(0); } to { transform: translateY(-12.5em); } }
+@keyframes cdRoll { from { transform: translateY(0); } to { transform: translateY(var(--cdy)); } }
 .cd-l1 { font-size: 24px; font-weight: 700; line-height: 1.25; }
 .cd-l1 b { color: var(--accent); font-weight: 800; font-size: 1.25em; }
 .cd-l2 { margin-top: 2px; font-size: 15px; color: var(--muted); }
@@ -1406,7 +1406,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.71 &middot; vom 31.12.2026, 20:25 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.72 &middot; vom 31.12.2026, 20:28 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -5853,7 +5853,8 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
         if (!/\d/.test(ch)) { el.appendChild(document.createTextNode(ch)); return; }
         var box = document.createElement("span"), strip = document.createElement("span");
         box.className = "cd-roll"; strip.style.animationDelay = (wait + n++ * 0.12) + "s";
-        for (var k = 10; k >= 0; k--) { var i = document.createElement("i"); i.textContent = String((Number(ch) - k + 20) % 10); /* Anfang und Ende = richtige Ziffer */ strip.appendChild(i); }
+        var end = 10 + Number(ch); strip.style.setProperty("--cdy", (-1.25 * end) + "em");
+        for (var k = 0; k <= end; k++) { var i = document.createElement("i"); i.textContent = String(k % 10); /* von 0 zur richtigen Ziffer */ strip.appendChild(i); }
         box.appendChild(strip); el.appendChild(box);
       });
     });
