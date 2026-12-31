@@ -443,6 +443,17 @@ html { overscroll-behavior-y: contain; }
 .panel .row2 > .col { display: contents; }
 @media (max-width: 900px) { .panel .row2 { grid-auto-flow: row; grid-template-rows: none; } }
 /* Übersicht: zwei Zähler (Zusammen seit / Verheiratet seit), Breite wie die Kacheln darüber */
+/* Wettersymbole in Uebersicht und Bildschirmschoner: Regen und Schnee fallen, Blitz zuckt */
+#weather .wi .wr { animation: wiFall 1.2s linear infinite; }
+#weather .wi .wsn circle { animation: wiFall 3s linear infinite; }
+#weather .wi .wr:nth-of-type(2) { animation-delay: -0.8s; }
+#weather .wi .wr:nth-of-type(3) { animation-delay: -0.4s; }
+#weather .wi .wsn circle:nth-child(2) { animation-delay: -2s; }
+#weather .wi .wsn circle:nth-child(3) { animation-delay: -1s; }
+#weather .wi .wbolt { animation: wiBolt 2.5s infinite; }
+@keyframes wiFall { 0% { transform: translateY(-3px); opacity: 0; } 25%, 70% { opacity: 1; } 100% { transform: translateY(5px); opacity: 0; } }
+@keyframes wiBolt { 0%, 55%, 67%, 79%, 100% { opacity: 1; } 61%, 73% { opacity: 0.15; } }
+
 .cd-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
 .cd-card { padding: 14px 20px; position: relative; overflow: hidden; isolation: isolate; }
 /* Zaehler: aufsteigende Herzen und einrollende Ziffern */
@@ -1407,7 +1418,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.73 &middot; vom 31.12.2026, 20:45 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.74 &middot; vom 31.12.2026, 20:52 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -3769,9 +3780,9 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     partsun: '<g transform="translate(16,1) scale(.62)">' + WI_SUN + '</g><g transform="translate(-2,3)">' + WI_CLOUD + '</g>',
     cloud: '<g transform="translate(0,2)">' + WI_CLOUD + '</g>',
     fog: wiUp(WI_CLOUD) + '<path class="wf" d="M10 38h28M14 43h22"/>',
-    showers: wiUp(WI_CLOUD) + '<path class="wr" d="M20 37l-2 6M30 37l-2 6"/>',
-    rain: wiUp(WI_CLOUD) + '<path class="wr" d="M16 37l-2 7M24 37l-2 7M32 37l-2 7"/>',
-    storm: wiUp(WI_CLOUD) + '<path class="wsun" d="M27 30l-7 10h5l-3 7 10-11h-5l4-6z"/>',
+    showers: wiUp(WI_CLOUD) + '<path class="wr" d="M20 37l-2 6"/><path class="wr" d="M30 37l-2 6"/>',
+    rain: wiUp(WI_CLOUD) + '<path class="wr" d="M16 37l-2 7"/><path class="wr" d="M24 37l-2 7"/><path class="wr" d="M32 37l-2 7"/>',
+    storm: wiUp(WI_CLOUD) + '<path class="wsun wbolt" d="M27 30l-7 10h5l-3 7 10-11h-5l4-6z"/>',
     snow: wiUp(WI_CLOUD) + '<g class="wsn"><circle cx="16" cy="40" r="2.6"/><circle cx="24" cy="43" r="2.6"/><circle cx="32" cy="40" r="2.6"/></g>',
     moon: WI_MOON,
     mooncloud: '<g transform="translate(15,-3) scale(.72)">' + WI_MOON + '</g><g transform="translate(-2,3)">' + WI_CLOUD + '</g>'
