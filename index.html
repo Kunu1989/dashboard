@@ -454,6 +454,7 @@ html { overscroll-behavior-y: contain; }
 @keyframes cdRoll { from { transform: translateY(0); } to { transform: translateY(var(--cdy)); } }
 .cd-l1 { font-size: 24px; font-weight: 700; line-height: 1.25; }
 .cd-l1 b { color: var(--accent); font-weight: 800; font-size: 1.25em; }
+.cd-l1 b { font-variant-numeric: tabular-nums; font-kerning: none; } /* gleiche Ziffernbreite beim Rollen und im Stillstand */
 .cd-l2 { margin-top: 2px; font-size: 15px; color: var(--muted); }
 .cd-l2 span { white-space: nowrap; }
 @media (max-width: 900px) { .cd-row { grid-template-columns: minmax(0, 1fr); } .cd-l1 { font-size: 22px; } .cd-l1 b { display: block; } }
@@ -1406,7 +1407,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.72 &middot; vom 31.12.2026, 20:28 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.73 &middot; vom 31.12.2026, 20:45 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
