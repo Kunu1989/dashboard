@@ -151,7 +151,8 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .quote .card-head { margin-bottom: 8px; }
-.quote blockquote { margin: 0; }
+.quote:not([hidden]) { display: flex; flex-direction: column; }
+.quote blockquote { margin: auto 0; text-align: left; } /* hoehere Kachel: Zitat senkrecht mittig */
 .quote blockquote p { margin: 0; font-family: var(--font-display); font-size: 22px; line-height: 1.35; font-weight: 600; text-wrap: balance; }
 .quote blockquote p.long { font-size: 18px; }
 .quote blockquote footer { margin: 8px 0 0; padding: 0; font-size: 14px; color: var(--muted); }
@@ -1405,7 +1406,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.69 &middot; vom 31.12.2026, 11:53 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.70 &middot; vom 31.12.2026, 12:01 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
