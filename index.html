@@ -94,7 +94,7 @@ body {
 .panel { display: flex; flex-direction: column; gap: 16px; }
 .panel[hidden] { display: none; }
 /* Bildschirmschoner (Übersicht nach 3 Min. ohne Bedienung) */
-html.ss .rail, html.ss header.top, html.ss #sbCard, html.ss #speakBtn, html.ss #fsBtn, html.ss .stamp, html.ss #legend { display: none !important; }
+html.ss .rail, html.ss .dr-btn, html.ss .dr-bg, html.ss header.top, html.ss #sbCard, html.ss #speakBtn, html.ss #fsBtn, html.ss .stamp, html.ss #legend { display: none !important; }
 html.ss .shell { grid-template-columns: minmax(0, 1fr); }
 html.ss body { cursor: none; overflow: hidden; }
 /* v10.35: im Bildschirmschoner nur die aktuelle Kachel zeigen, keine Hinweise/Texte im Hintergrund */
@@ -389,24 +389,28 @@ html .panel#p-abfahrten:not([hidden]) { min-height: 0; justify-content: flex-sta
   header.top .clock { font-size: 34px; }
 }
 
-/* Handy: sieben Reiter müssen nebeneinander passen */
+/* v10.78 Handy: Seitenleiste als Schublade, Burger-Knopf unten links */
+.dr-btn, .dr-bg, .rail .dr-h { display: none; }
 @media (max-width: 700px) {
-  .rail { gap: 0; padding-left: 4px; padding-right: 4px; }
-  .rail .tab { flex: 1 1 0; min-width: 0; min-height: 64px; padding: 8px 0; gap: 4px; }
-  .rail .tab svg { width: 26px; height: 26px; }
-  .rail .tab span { font-size: 9px; letter-spacing: -.1px; max-width: 100%; white-space: nowrap; }
-}
-
-
-/* v10.2 Handy: Reiterleiste fest am unteren Bildschirmrand (Daumen), Tablet unverändert */
-@media (max-width: 700px) {
-  body { padding-bottom: calc(var(--railh, 72px) + 12px + env(safe-area-inset-bottom, 0px)); }
-  .rail { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 40; border-radius: 16px 16px 0 0; border-bottom: 0; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -6px 18px rgba(0, 0, 0, .18); overflow: visible; }
-  body:has(input:focus, textarea:focus, select:focus) .rail { display: none; }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .shell { min-height: 0; }
-  body .ek-bar { bottom: calc(var(--railh, 72px) + 12px + env(safe-area-inset-bottom, 0px)); }
-  body .ek-toast { bottom: calc(var(--railh, 72px) + 86px + env(safe-area-inset-bottom, 0px)); }
+  .dr-btn { display: inline-flex; position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; border: 1.5px solid var(--muted); border-radius: 12px; background: var(--surface); color: var(--ink); cursor: pointer; transition: transform .25s ease; -webkit-tap-highlight-color: transparent; }
+  .dr-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+  .dr-btn.away { transform: translateY(calc(80px + env(safe-area-inset-bottom, 0px))); }
+  body:has(input:focus, textarea:focus, select:focus) .dr-btn { display: none; }
+  .dr-bg { display: block; position: fixed; inset: 0; z-index: 90; background: rgba(10, 20, 30, .45); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .rail { display: flex; flex-direction: column; gap: 0; position: fixed; top: 0; bottom: 0; left: 0; right: auto; z-index: 91; width: min(300px, 84vw); box-sizing: border-box; border: 0; border-radius: 0; background: var(--surface); box-shadow: 4px 0 24px rgba(10, 20, 30, .28); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: max(16px, env(safe-area-inset-top, 0px)) 10px max(16px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); transform: translateX(-102%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
+  body.dr-open { overflow: hidden; }
+  body.dr-open .dr-bg { opacity: 1; pointer-events: auto; }
+  body.dr-open .rail { transform: none; visibility: visible; transition: transform .25s ease, visibility 0s; }
+  .rail .dr-h { display: block; margin: 4px 12px 12px; font-size: 18px; }
+  .rail .tab { flex: none; flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 14px; color: var(--ink); font-size: 16px; -webkit-tap-highlight-color: transparent; }
+  .rail .tab svg { width: 24px; height: 24px; color: var(--accent); }
+  .rail .tab[aria-current="page"], .rail.has-ind .tab[aria-current="page"] { background: var(--accent-soft); color: var(--ink); font-weight: 800; }
+  .rail .rail-ind { display: none; }
+  body .ek-toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
+@media (prefers-reduced-motion: reduce) { .rail, .dr-bg, .dr-btn { transition: none !important; } }
 html { overscroll-behavior-y: contain; }
 .ab-ptr { position: fixed; left: 50%; top: 10px; z-index: 60; transform: translate(-50%, -70px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); font-size: 14px; font-weight: 600; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); white-space: nowrap; }
 .ab-ptr i { font-style: normal; display: inline-block; transition: transform .15s; font-size: 16px; }
@@ -1277,8 +1281,11 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
 @media (min-width: 1181px) { .wd-p:not(.none) .wd-t b { font-size: 21px; } .wd-p:not(.none) .wd-t i { font-size: 14px; } }
 </style>
 
+<button type="button" class="dr-btn" id="drBtn" aria-label="Menü öffnen" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+<div class="dr-bg" id="drBg"></div>
 <div class="shell">
 <nav class="rail" aria-label="Bereiche">
+  <h2 class="dr-h">Familien-Dashboard</h2>
   <a class="tab" id="tab-uebersicht" href="#uebersicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Übersicht</span></a>
   <a class="tab" id="tab-kalender" href="#kalender"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Kalender</span></a>
   <a class="tab" id="tab-wetter" href="#wetter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.2 4.5 4.5 0 0 0 7 18z"/></svg><span>Wetter</span></a>
@@ -1442,7 +1449,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.77 &middot; vom 01.01.2027, 15:18 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.78 &middot; vom 02.01.2027, 05:59 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -2257,7 +2264,7 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
             var le = els[0], cd = le.closest ? le.closest(".card") : null;
             if (le && cd && le.offsetParent !== null) {
               var padB = parseFloat(getComputedStyle(cd).paddingBottom) || 0, top0 = le.getBoundingClientRect().top + (window.pageYOffset || 0);
-              var rl = document.querySelector(".rail"), av = Math.floor(window.innerHeight - top0 - padB - 16 - (rl ? rl.offsetHeight : 0) - 4);
+              var av = Math.floor(window.innerHeight - top0 - padB - 16 - 64 - 4);
               if (av > 150) { le.style.maxHeight = av + "px"; le.style.minHeight = av + "px"; }
             }
           }
@@ -5320,7 +5327,7 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
   /* Reiterleiste senkrecht mittig */
   (function () {
     var r = document.querySelector(".rail");
-    function fit() { document.documentElement.style.setProperty("--railh", r.offsetHeight + "px"); }
+    function fit() { document.documentElement.style.setProperty("--railh", matchMedia("(max-width: 700px)").matches ? "64px" : r.offsetHeight + "px"); }
     fit(); window.addEventListener("resize", fit); window.addEventListener("load", fit);
     if (window.ResizeObserver) new ResizeObserver(fit).observe(r);
     /* Blaue Kachel gleitet beim Reiterwechsel zum neuen Reiter */
@@ -5373,6 +5380,44 @@ var MENUS_ALL = [{"kw":47,"days":[{"d":"2026-11-16","i":[{"t":"Spinatspätzle-Pf
     try { var mq = matchMedia("(prefers-color-scheme: dark)"); (mq.addEventListener ? mq.addEventListener("change", apply) : mq.addListener(apply)); } catch (e) {}
     setInterval(apply, 60000); setTimeout(apply, 0); setTimeout(apply, 1500);
     window.__applyTz = apply;
+  })();
+
+  /* Handy: Seitenleiste öffnen und schließen */
+  (function () {
+    var nav = document.querySelector(".rail"), btn = document.getElementById("drBtn"), bg = document.getElementById("drBg");
+    if (!nav || !btn || !bg) return;
+    var mq = matchMedia("(max-width: 700px)"), tmr = 0, last = 0;
+    function set(open) {
+      clearTimeout(tmr);
+      document.body.classList.toggle("dr-open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    /* Läuft gerade das Umfallen (Easter Egg), bleibt die Leiste bis zum Ende offen */
+    function later() {
+      var egg = nav.getAnimations && nav.getAnimations().some(function (a) { return !a.transitionProperty && a.playState === "running"; });
+      if (egg) tmr = setTimeout(later, 400); else set(false);
+    }
+    btn.addEventListener("click", function () {
+      set(true);
+      setTimeout(function () { var a = nav.querySelector(".tab[aria-current]") || nav.querySelector(".tab"); a.focus({preventScroll: true}); }, 30);
+    });
+    bg.addEventListener("click", function () { set(false); });
+    nav.addEventListener("click", function (e) {
+      var a = e.target.closest(".tab"); if (!a || !mq.matches) return;
+      /* Nochmal auf den offenen Reiter: kurz warten, damit 5× Tippen (Easter Eggs) möglich bleibt */
+      if (a.getAttribute("aria-current") === "page") { clearTimeout(tmr); tmr = setTimeout(later, 700); }
+      else set(false);
+    });
+    [nav, bg].forEach(function (el) { el.addEventListener("touchstart", function (e) { e.stopPropagation(); }, {passive: true}); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("dr-open")) set(false); });
+    mq.addEventListener("change", function () { set(false); });
+    window.addEventListener("scroll", function () {
+      var y = window.pageYOffset;
+      if (Math.abs(y - last) < 8) return;
+      btn.classList.toggle("away", y > last && y > 80 && y + window.innerHeight < document.documentElement.scrollHeight - 4);
+      last = y;
+    }, {passive: true});
+    window.addEventListener("hashchange", function () { btn.classList.remove("away"); });
   })();
 
   /* Easter Egg: 5x schnell auf „Abfahrten“ tippen – ein ICE fährt von links nach rechts über die beiden Kästen (Tablet) bzw. den Haltestellen-Reiter (Handy) */
