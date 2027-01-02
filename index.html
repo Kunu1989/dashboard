@@ -196,6 +196,11 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 #abView .ab-r { padding-left: 12px !important; padding-right: 12px !important; }
 #abView .ab-r.ab-w { background: var(--accent-soft); border-radius: 12px; border-top-color: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
 #abView .ab-r.ab-w + .ab-r { border-top-color: transparent; }
+.ab-r.ab-x .ab-dir, .ab-r.ab-x .ab-c > b.num { text-decoration: line-through; opacity: .6; }
+.ab-r.ab-x .ab-l { opacity: .55; }
+.ab-r .ab-aus { color: #c62828; font-weight: 700; font-size: 13px; white-space: nowrap; text-decoration: none; }
+:root[data-theme="dark"] .ab-r .ab-aus { color: #ff8a80; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ab-r .ab-aus { color: #ff8a80; } }
 .ab-r .ab-min { font-size: 15px; font-weight: 600; color: var(--muted); }
 .ab-r .ab-min.soon { color: #e0222d; font-weight: 700; }
 .ab-sub { font-size: 13px; font-weight: 500; color: var(--muted); }
@@ -1503,7 +1508,7 @@ html.tz body { background: var(--tz-g), var(--bg); background-attachment: fixed;
     </details>
     </div>
     </div>
-    <p class="ad-ver" id="adVer">Version 10.79 &middot; vom 02.01.2027, 06:06 Uhr</p>
+    <p class="ad-ver" id="adVer">Version 10.80 &middot; vom 02.01.2027, 09:56 Uhr</p>
   </div>
 
   <div class="panel" id="p-todo" hidden>
@@ -2000,8 +2005,96 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     for (var i = 0; i < names.length; i++) { for (var j = 0; j < ks.length; j++) { if (ks[j].toLowerCase() === names[i].toLowerCase() && o[ks[j]] != null && o[ks[j]] !== "") return o[ks[j]]; } }
     return null;
   }
+  /* v10.80 Ausfall-Vermutung: bekannte Fahrten merken (geräteübergreifend über die Ablage). Fehlt eine Fahrt vor ihrer
+     Abfahrtszeit zweimal hintereinander in der Antwort, steht sie als „Ausfall?“ in der Liste.
+     Eintrag: [Soll, Linie, Richtungstext, Richtung, Produkt, zuletzt gesehen, als fehlend erkannt] */
+  var AB = (function () {
+    var M = {}, miss = {}, db = null, tm = null, due = 0, lastW = 0;
+    function prune() { var lim = Date.now() - 60000; Object.keys(M).forEach(function (s) { Object.keys(M[s]).forEach(function (k) { if (M[s][k][0] < lim) { delete M[s][k]; delete miss[s + k]; } }); }); }
+    function write() { tm = null; due = 0; if (!db) return; prune(); lastW = Date.now(); db.doc("abfahrten/merk").set({d: JSON.stringify(M)}).catch(function () {}); }
+    /* neue Fahrten höchstens alle 10 Minuten hochladen, Ausfälle gleich */
+    function later(urgent) { var t = Math.max(Date.now() + 2000, lastW + (urgent ? 20000 : 600000)); if (tm && due <= t) return; clearTimeout(tm); due = t; tm = setTimeout(write, t - Date.now()); }
+    function isGone(e) { return e[6] > e[5]; }
+    function read(x) {
+      var plan = Date.parse(pick(x, ["AbfahrtszeitSoll", "AbfahrtSollzeit"]) || ""); if (!isFinite(plan)) return null;
+      plan = Math.floor(plan / 60000) * 60000;
+      var l = String(pick(x, ["Linienname"]) || "?"), ri = String(pick(x, ["Richtungstext"]) || "");
+      return {k: l + "|" + plan + "|" + ri, e: [plan, l, ri, String(pick(x, ["Richtung"]) || ""), String(pick(x, ["Produkt"]) || ""), Date.now(), 0]};
+    }
+    function see(sid, list) {
+      if (!list || !list.length) return; /* leere Antwort: nichts folgern */
+      var now = Date.now(), S = M[sid] || (M[sid] = {}), here = {}, same = {}, horizon = 0, added = false, changed = false;
+      list.forEach(function (x) {
+        var q = read(x); if (!q) return;
+        here[q.k] = 1; same[q.e[1] + "|" + q.e[0] + "|" + q.e[3]] = 1; horizon = Math.max(horizon, q.e[0]);
+        delete miss[sid + q.k];
+        var o = S[q.k];
+        if (!o) { if (q.e[0] > now && q.e[0] < now + 370 * 60000) { S[q.k] = q.e; added = true; } }
+        else { if (isGone(o)) changed = true; o[5] = now; }
+      });
+      Object.keys(S).forEach(function (k) {
+        var o = S[k];
+        /* nur Fahrten, die noch klar in der Zukunft liegen und vor dem Ende der gelieferten Liste */
+        if (here[k] || isGone(o) || o[0] < now + 3 * 60000 || o[0] >= horizon) return;
+        if (o[3] && same[o[1] + "|" + o[0] + "|" + o[3]]) return; /* nur der Zieltext hat sich geändert */
+        var m = miss[sid + k];
+        if (!m) miss[sid + k] = now; else if (now - m >= 45000) { o[6] = now; changed = true; delete miss[sid + k]; }
+      });
+      prune();
+      if (added || changed) later(changed);
+    }
+    function ghosts(sids, list) {
+      var here = {}, same = {}, out = [], now = Date.now();
+      list.forEach(function (x) { var q = read(x); if (q) { here[q.k] = 1; same[q.e[1] + "|" + q.e[0] + "|" + q.e[3]] = 1; } });
+      (sids || []).forEach(function (s) {
+        var S = M[s] || {};
+        Object.keys(S).forEach(function (k) {
+          var o = S[k]; if (!isGone(o) || here[k] || o[0] < now || (o[3] && same[o[1] + "|" + o[0] + "|" + o[3]])) return;
+          here[k] = 1;
+          var iso = new Date(o[0]).toISOString();
+          out.push({AbfahrtszeitSoll: iso, AbfahrtszeitIst: iso, Linienname: o[1], Richtungstext: o[2], Richtung: o[3], Produkt: o[4], _weg: 1});
+        });
+      });
+      return out;
+    }
+    function merge(R) {
+      var ch = false;
+      Object.keys(R || {}).forEach(function (s) {
+        var S = M[s] || (M[s] = {});
+        Object.keys(R[s] || {}).forEach(function (k) {
+          var n = R[s][k], o = S[k]; if (!Array.isArray(n) || n.length < 7) return;
+          if (!o) { S[k] = n.slice(); if (isGone(n)) ch = true; return; }
+          var was = isGone(o); o[5] = Math.max(o[5], n[5]); o[6] = Math.max(o[6], n[6]); if (was !== isGone(o)) ch = true;
+        });
+      });
+      prune(); return ch;
+    }
+    function start(onChange) {
+      if (window.claude && window.claude.use) window.claude.use("db").then(function (x) {
+        db = x; if (!db) return;
+        db.doc("abfahrten/merk").onSnapshot(function (s) {
+          if (!s || !s.exists) return;
+          var R = null; try { R = JSON.parse((s.data() || {}).d); } catch (e) {}
+          if (merge(R)) onChange();
+        });
+      });
+    }
+    return {see: see, ghosts: ghosts, start: start};
+  })();
+  function abArr(j) { return Array.isArray(j) ? j : (j && (j.Abfahrten || j.abfahrten)) || []; }
+  function abGet(sid) {
+    var F = window.__fd, direct = function () { return F.fetchJson("https://start.vag.de/dm/api/v1/abfahrten/VGN/" + sid + "?timespan=360&limitcount=300", 20000); };
+    return (F.remoteOn() ? F.api("abf", {id: sid, n: 300, t: 360}).catch(function (e) { return direct().catch(function () { throw e; }); }) : direct()).then(function (j) {
+      var a = abArr(j);
+      /* Haltestelle 441 wird nur für die Straßenbahn gebraucht */
+      if (sid === 441) a = a.filter(function (x) { return /tram|stra/i.test(String(pick(x, ["Produkt"]) || "")); });
+      AB.see(sid, a);
+      return a;
+    });
+  }
   function rowsOf(j, filter, mins, limit, lead) {
-    var arr = Array.isArray(j) ? j : (j && (j.Abfahrten || j.abfahrten)) || [], now = Date.now(), out = [];
+    var arr = abArr(j), now = Date.now(), out = [];
+    if (j && j.sids) arr = arr.concat(AB.ghosts(j.sids, arr));
     arr.forEach(function (x) {
       var plan = Date.parse(pick(x, ["AbfahrtszeitSoll", "AbfahrtSollzeit"]) || ""), ist = Date.parse(pick(x, ["AbfahrtszeitIst", "AbfahrtPrognose"]) || "");
       if (!isFinite(plan) && !isFinite(ist)) return;
@@ -2012,11 +2105,15 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
       if (Math.max(plan, ist) < now - 60000) return;
       if (mins && ist > now + mins * 60000) return;
       if (lead && ist < now + lead * 60000) return;
-      var o = {plan: plan, ist: ist, k: String(pick(x, ["Linienname"]) || "?") + "|" + plan + "|" + String(pick(x, ["Richtungstext"]) || ""), l: String(pick(x, ["Linienname"]) || "?"), r: String(pick(x, ["Richtungstext"]) || ""), p: String(pick(x, ["Produkt"]) || ""), dir: String(pick(x, ["Richtung"]) || "")};
+      var o = {plan: plan, ist: ist, k: String(pick(x, ["Linienname"]) || "?") + "|" + plan + "|" + String(pick(x, ["Richtungstext"]) || ""), l: String(pick(x, ["Linienname"]) || "?"), r: String(pick(x, ["Richtungstext"]) || ""), p: String(pick(x, ["Produkt"]) || ""), dir: String(pick(x, ["Richtung"]) || ""), gone: !!x._weg};
       if (!filter || filter(o)) out.push(o);
     });
     out.sort(function (a, b) { return a.ist - b.ist; });
-    return limit === 0 ? out : out.slice(0, limit || 10);
+    if (limit === 0) return out;
+    /* „Ausfall?“-Zeilen zählen nicht mit, damit die nächste echte Fahrt sichtbar bleibt */
+    var n = 0, res = [];
+    for (var q = 0; q < out.length && n < (limit || 10); q++) { res.push(out[q]); if (!out[q].gone) n++; }
+    return res;
   }
   var REDS = ["#7a0f1f", "#d6001c", "#ee5a24", "#b5174f"];
   var LC = {l43: "#d6001c", l44: "#7a0f1f", bus: ["#a63d40", "#d94f70"], tram: "#8e2b86", sbahn: "#408335", s1: "#408335", s2: "#408335", s3: "#408335", s4: "#408335", s5: "#408335", s6: "#408335"};
@@ -2049,13 +2146,13 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
       /* Verspätung von +1 Minute wird ignoriert (Unruhe); ab +2 rot mit (+n), sonst Ist-Zeit grün */
       var delay = Math.round((r.ist - r.plan) / 60000), dl = delay > 1 ? delay : 0, cls = r.p === "Bus" ? " bus" : r.p === "SBahn" ? " sb" : /tram|stra/i.test(r.p) ? " tram" : "";
       var min = Math.round((r.ist - Date.now()) / 60000), ic = dl > 0 ? " late" : " ok", dtx = dl > 0 ? '<span class="ab-dl"> (+' + dl + ')</span>' : "";
-      var wk = ck !== "ov" && WS[r.k] ? " ab-w" : "";
+      var wk = (ck !== "ov" && WS[r.k] ? " ab-w" : "") + (r.gone ? " ab-x" : "");
       return '<div class="ab-r' + wk + '" data-k="' + esc(r.k) + '"><span class="ab-l' + cls + '"' + ' style="background:' + (r.p === "Bus" ? colorOf(r.l) : r.p === "SBahn" ? (/^s[1-6]$/i.test(r.l) ? LC[String(r.l).toLowerCase()] : LC.sbahn) : /tram|stra/i.test(r.p) ? LC.tram : "") + '"' + '>' + esc(r.l) + '</span><span class="ab-dir">' + esc(r.r) + '</span>' +
         '<span class="ab-c"><b class="num">' + hm(r.plan) + '</b>' + dtx + '</span>' +
-        '<span class="ab-c"><b class="num' + ic + '">' + hm(r.ist) + '</b></span>' +
-        '<span class="ab-c ab-rt ab-min' + (min <= 10 ? " soon" : "") + '">' + (min <= 0 ? "jetzt" : "in " + (min >= 60 ? Math.floor(min / 60) + " Std " + (min % 60) + " Min." : min + " Min.")) + '</span>' +
-        '<span class="ab-z">' + (dl > 0 ? '<s class="num">' + hm(r.plan) + '</s><b class="num late">' + hm(r.ist) + '</b><span class="ab-pl">+' + dl + '</span>' : '<b class="num ok">' + hm(r.ist) + '</b>') + '</span>' +
-        '<span class="ab-mm">' + (min <= 0 ? '<b class="mj red">jetzt</b>' : min >= 60 ? '<i>in</i><b class="ml">' + Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice(-2) + '</b><small>Std.</small>' : '<i>in</i><b class="mn' + (min < 10 ? " red" : "") + '">' + min + '</b><small>Min.</small>') + '</span></div>';
+        '<span class="ab-c">' + (r.gone ? '<b class="ab-aus">Ausfall?</b>' : '<b class="num' + ic + '">' + hm(r.ist) + '</b>') + '</span>' +
+        '<span class="ab-c ab-rt ab-min' + (min <= 10 ? " soon" : "") + '">' + (r.gone ? "–" : min <= 0 ? "jetzt" : "in " + (min >= 60 ? Math.floor(min / 60) + " Std " + (min % 60) + " Min." : min + " Min.")) + '</span>' +
+        '<span class="ab-z">' + (r.gone ? '<s class="num">' + hm(r.plan) + '</s><b class="ab-aus">Ausfall?</b>' : dl > 0 ? '<s class="num">' + hm(r.plan) + '</s><b class="num late">' + hm(r.ist) + '</b><span class="ab-pl">+' + dl + '</span>' : '<b class="num ok">' + hm(r.ist) + '</b>') + '</span>' +
+        '<span class="ab-mm">' + (r.gone ? '' : min <= 0 ? '<b class="mj red">jetzt</b>' : min >= 60 ? '<i>in</i><b class="ml">' + Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice(-2) + '</b><small>Std.</small>' : '<i>in</i><b class="mn' + (min < 10 ? " red" : "") + '">' + min + '</b><small>Min.</small>') + '</span></div>';
     }).join("");
   }
   var MSY = {
@@ -2148,16 +2245,12 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
   function load() {
     if (busy) return; busy = true;
     var F = window.__fd, id = B[cur].id, key = cur;
-    var one = function (sid) {
-      var direct = function () { return F.fetchJson("https://start.vag.de/dm/api/v1/abfahrten/VGN/" + sid + "?timespan=360&limitcount=300", 20000); };
-      return F.remoteOn() ? F.api("abf", {id: sid, n: 300, t: 360}).catch(function (e) { return direct().catch(function () { throw e; }); }) : direct();
-    };
-    var arr = function (j) { return Array.isArray(j) ? j : (j && (j.Abfahrten || j.abfahrten)) || []; };
-    var p = one(id);
-    if (B[cur].extra) p = Promise.all([p, one(B[cur].extra).catch(function () { return null; })]).then(function (r) {
-      var tr = r[1] ? arr(r[1]).filter(function (x) { return /tram|stra/i.test(String(pick(x, ["Produkt"]) || "")); }) : [];
-      return {Abfahrten: arr(r[0]).concat(tr)};
+    var extra = B[cur].extra, p = abGet(id);
+    if (extra) p = Promise.all([p, abGet(extra).catch(function () { return []; })]).then(function (r) {
+      var tr = r[1].filter(function (x) { return /tram|stra/i.test(String(pick(x, ["Produkt"]) || "")); });
+      return {Abfahrten: r[0].concat(tr), sids: [id, extra]};
     });
+    else p = p.then(function (a) { return {Abfahrten: a, sids: [id]}; });
     p.then(function (j) { data[id] = j; at[id] = Date.now(); if (key === cur) draw(); }, function (e) {
       var m = (e && e.message) || "unbekannt";
       if (key !== cur) return;
@@ -2269,7 +2362,6 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     if (!host || !card) return;
     var COL = {limit: 2, lead: 7, filter: B.dz.cols[0].filter, none: "Keine Bahn in den nächsten Stunden, die noch zu erreichen ist."};
     var jd = null, ja = 0, jb = false, shown = "";
-    function arr(j) { return Array.isArray(j) ? j : (j && (j.Abfahrten || j.abfahrten)) || []; }
     function paint() {
       if (!jd) return;
       var h = listHtml(jd, COL, "ov");
@@ -2278,9 +2370,8 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     }
     function pull() {
       if (jb) return; jb = true;
-      var F = window.__fd, direct = function () { return F.fetchJson("https://start.vag.de/dm/api/v1/abfahrten/VGN/1510?timespan=360&limitcount=300", 20000); };
-      (F.remoteOn() ? F.api("abf", {id: 1510, n: 300, t: 360}).catch(function (e) { return direct().catch(function () { throw e; }); }) : direct()).then(function (j) {
-        jd = {Abfahrten: arr(j)}; ja = Date.now(); paint();
+      abGet(1510).then(function (j) {
+        jd = {Abfahrten: j, sids: [1510]}; ja = Date.now(); paint();
       }, function (e) {
         if (!jd) host.innerHTML = '<p class="muted ab-none">' + (e && e.code === "no_config" ? "Abfahrten laden: Link zum Script fehlt (Optionen)." : "Abfahrten konnten nicht geladen werden.") + "</p>";
       }).then(function () { jb = false; });
@@ -2408,6 +2499,15 @@ try { var __st = localStorage.getItem("fd:start"); if (__st && !location.hash) h
     });
   });
   window.addEventListener("fd-config", function () { at = {}; });
+  AB.start(function () { cols.__html = null; if (data[B[cur].id]) draw(); });
+  /* Tablet/Notebook sammelt auch im Hintergrund (anderer Reiter, Bildschirmschoner), damit die anderen Geräte davon profitieren */
+  if (Math.min(screen.width, screen.height) >= 600) {
+    var collect = function () {
+      if (document.hidden || !window.__fd.remoteOn()) return;
+      [1510, 441, 455].forEach(function (s) { abGet(s).catch(function () {}); });
+    };
+    setTimeout(collect, 15000); setInterval(collect, 120000);
+  }
   window.addEventListener("hashchange", function () { if (location.hash === "#abfahrten") { PS.dz = "hbf"; PS.ko = "hbf"; cols.__html = null; select("dz"); } });
 })();
 
